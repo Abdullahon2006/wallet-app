@@ -66,7 +66,8 @@ struct CardPhotoView: View {
                 .foregroundStyle(.white)
                 .padding(18)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(.black.opacity(0.35))
+                // Dark enough to read the name on a white card
+                .background(.black.opacity(0.5))
             } else if !isCardShaped {
                 Image(uiImage: image).resizable().scaledToFit()
             }
@@ -89,13 +90,20 @@ struct StoredPhoto<Content: View>: View {
 
     var body: some View {
         let key = CardPhoto.cacheKey(data)
-        content(CardPhoto.cachedImage(for: data) ?? (loaded?.key == key ? loaded?.image : nil))
-            .task(id: key) {
-                guard CardPhoto.cachedImage(for: data) == nil else { return }
+        let image = CardPhoto.cache.object(forKey: key) ?? (loaded?.key == key ? loaded?.image : nil)
+        content(image)
+            // Also runs when iOS has emptied the cache while the photo was on screen
+            .task(id: LoadRequest(key: key, isNeeded: image == nil)) {
+                guard image == nil else { return }
                 let data = data
-                let image = await Task.detached(priority: .userInitiated) { CardPhoto.image(from: data) }.value
-                if !Task.isCancelled { loaded = (key, image) }
+                let decoded = await Task.detached(priority: .userInitiated) { CardPhoto.image(from: data) }.value
+                if !Task.isCancelled { loaded = (key, decoded) }
             }
+    }
+
+    private struct LoadRequest: Equatable {
+        let key: NSString
+        let isNeeded: Bool
     }
 }
 

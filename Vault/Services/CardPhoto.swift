@@ -15,16 +15,11 @@ enum CardPhoto {
     // MARK: - Display
 
     // NSCache is documented as thread-safe
-    nonisolated(unsafe) private static let cache: NSCache<NSString, UIImage> = {
+    nonisolated(unsafe) static let cache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
         cache.countLimit = 60
         return cache
     }()
-
-    /// The photo if it has been decoded already.
-    static func cachedImage(for data: Data) -> UIImage? {
-        cache.object(forKey: cacheKey(data))
-    }
 
     /// The photo at screen size, decoded only once so that scrolling and dragging stay smooth.
     static func image(from data: Data) -> UIImage? {

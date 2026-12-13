@@ -1,4 +1,4 @@
-import UIKit
+import SwiftUI
 import XCTest
 @testable import Vault
 
@@ -54,6 +54,37 @@ final class ScannedFieldsTests: XCTestCase {
     func testOtherTextBesideTheNumberIsIgnored() {
         XCTAssertEqual(fields("4532 0151 1283 0366 DEBIT").number, "4532015112830366")
         XCTAssertEqual(fields("CARD NO 4532 0151 1283 0366 09/29").number, "4532015112830366")
+    }
+
+    func testOtherNumbersAreNotGluedToTheCardNumber() {
+        // Each of these passes the checksum together with the number after it
+        XCTAssertEqual(fields("MEMBER SINCE 26", "4532 0151 1283 0366").number, "4532015112830366")
+        XCTAssertEqual(fields("0", "4532 0151 1283 0366").number, "4532015112830366")
+        XCTAssertEqual(fields("26 DEBIT 4532 0151 1283 0366").number, "4532015112830366")
+        XCTAssertEqual(fields("0", "4532", "0151", "1283", "0366").number, "4532015112830366")
+    }
+
+    func testMemberNameIsReadButNotTheShopName() {
+        let result = fields("COFFEE SHOP", "REWARDS", "ALEX MORGAN", "9820 1028")
+        XCTAssertEqual(result.type, .loyalty)
+        XCTAssertEqual(result.holder, "ALEX MORGAN")
+        XCTAssertNil(fields("COFFEE SHOP", "REWARDS").holder)
+    }
+
+    func testHolderIsReadWhenADigitWasMisread() {
+        let result = fields("WELLS FARGO", "4532 0151 1283 0367", "ALEX MORGAN")
+        XCTAssertEqual(result.number, "4532015112830367")
+        XCTAssertEqual(result.holder, "ALEX MORGAN")
+    }
+
+    func testUprightCardWithSomeVerticalTextIsNotTurned() {
+        func text(_ dx: Double, _ dy: Double) -> OCRService.Fragment {
+            .init(text: "", box: .zero, direction: CGVector(dx: dx, dy: dy))
+        }
+        XCTAssertNil(OCRService.turnToUpright([text(300, 0), text(200, 0), text(0, 800)]))
+        XCTAssertNil(OCRService.turnToUpright([text(0, 90)]))
+        XCTAssertNil(OCRService.turnToUpright([]))
+        XCTAssertEqual(OCRService.turnToUpright([text(0, 300), text(5, 800)]), .right)
     }
 
     func testBankIsNotTakenForTheHolder() {
@@ -188,6 +219,44 @@ final class CardPhotoTests: XCTestCase {
         XCTAssertEqual(result.fields.number, "4532015112830366")
         XCTAssertEqual(result.fields.expiry, "09/29")
         XCTAssertEqual(result.fields.holder, "ALEX MORGAN")
+    }
+}
+
+@MainActor
+final class StoredPhotoTests: XCTestCase {
+    private final class Recorder { var showsPhoto = false }
+
+    private func view(_ data: Data, _ recorder: Recorder, redraw: Int) -> some View {
+        StoredPhoto(data: data) { image in
+            let _ = recorder.showsPhoto = image != nil
+            Text("\(redraw)")
+        }
+    }
+
+    private func waitForPhoto(_ recorder: Recorder) async throws {
+        for _ in 0..<100 where !recorder.showsPhoto { try await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    /// iOS empties the cache whenever it needs memory, also while a card is on screen.
+    func testPhotoComesBackAfterTheCacheIsEmptied() async throws {
+        let data = try XCTUnwrap(UIGraphicsImageRenderer(size: CGSize(width: 80, height: 50)).image { _ in }.pngData())
+        XCTAssertNotNil(CardPhoto.image(from: data))
+
+        let recorder = Recorder()
+        let host = UIHostingController(rootView: view(data, recorder, redraw: 0))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(recorder.showsPhoto)
+
+        CardPhoto.cache.removeAllObjects()
+        host.rootView = view(data, recorder, redraw: 1)
+        try await Task.sleep(for: .milliseconds(200))
+        try await waitForPhoto(recorder)
+        XCTAssertTrue(recorder.showsPhoto)
     }
 }
 

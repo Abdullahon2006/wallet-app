@@ -79,12 +79,16 @@ enum OCRService {
         }
     }
 
-    /// How to turn a photo so that its text runs left to right, or `nil` if it already does.
+    /// How to turn a photo so that its text runs left to right, or `nil` to leave it.
+    /// Only when the text clearly agrees: some upright cards have a vertical logo or serial number.
     static func turnToUpright(_ fragments: [Fragment]) -> CGImagePropertyOrientation? {
-        let dx = fragments.reduce(0) { $0 + $1.direction.dx }
-        let dy = fragments.reduce(0) { $0 + $1.direction.dy }
-        if abs(dy) > abs(dx) { return dy > 0 ? .right : .left }
-        return dx < 0 ? .down : nil
+        let total = fragments.reduce(0) { $0 + abs($1.direction.dx) + abs($1.direction.dy) }
+        let dx = fragments.reduce(0) { $0 + $1.direction.dx } / max(total, 1)
+        let dy = fragments.reduce(0) { $0 + $1.direction.dy } / max(total, 1)
+        guard fragments.count > 1 else { return nil }
+        if dy > 0.7 { return .right }
+        if dy < -0.7 { return .left }
+        return dx < -0.7 ? .down : nil
     }
 
     private static func detectBarcode(in image: CGImage) -> (data: String, format: BarcodeFormat)? {
@@ -156,7 +160,15 @@ enum OCRService {
             if let last = dates.last, last.date > today { fields.expiry = last.text }
             if fields.type == .id, let first = dates.first, first.date < today { fields.birthDate = first.text }
         } else {
-            fields.number = fields.number ?? longestNumber(in: rows)
+            if fields.number == nil, let found = longestNumber(in: rows) {
+                fields.number = found.number
+                // Possibly a payment card with a misread digit, so the bank's name above is no holder either
+                if fields.type == nil { fields.holder = holderName(in: Array(rows[(found.row + 1)...])) }
+            }
+            if let type = fields.type, type != .creditDebit {
+                // The first row is usually the shop's or club's name
+                fields.holder = holderName(in: Array(rows.dropFirst()))
+            }
             fields.expiry = monthAndYear(in: text)
         }
         return fields
@@ -164,20 +176,23 @@ enum OCRService {
 
     /// A 13–19 digit number that passes the payment card checksum, even when it is split over several rows.
     private static func paymentNumber(in rows: [String]) -> (number: String, lastRow: Int)? {
-        // A row without digits gives one empty run, which ends a number
-        let runs = rows.enumerated().flatMap { row, text in
-            let found = digitRuns(in: text)
-            return (found.isEmpty ? [""] : found).map { (digits: $0, row: row) }
+        let found = rows.map(digitRuns)
+        for (row, runs) in found.enumerated() {
+            if let number = runs.first(where: { (13...19).contains($0.count) && passesLuhn($0) }) { return (number, row) }
         }
-        for start in runs.indices {
+
+        // Otherwise it may be split over rows that hold nothing but digits
+        var candidates: [(number: String, lastRow: Int)] = []
+        for start in found.indices {
             var joined = ""
-            for run in runs[start...].prefix(5) {
-                guard !run.digits.isEmpty else { break }
-                joined += run.digits
-                if (13...19).contains(joined.count), passesLuhn(joined) { return (joined, run.row) }
+            for row in start..<min(start + 5, found.count) {
+                guard found[row].count == 1 else { break }
+                joined += found[row][0]
+                if (13...19).contains(joined.count), passesLuhn(joined) { candidates.append((joined, row)) }
             }
         }
-        return nil
+        // Another number beside it can pass the checksum by chance, so prefer the usual length
+        return candidates.first { $0.number.count == 16 } ?? candidates.first
     }
 
     /// The numbers in a row, with the spaces and dashes inside them removed: "4532 0151 DEBIT 12" gives 45320151 and 12.
@@ -196,8 +211,10 @@ enum OCRService {
         return runs.filter { !$0.isEmpty }
     }
 
-    private static func longestNumber(in rows: [String]) -> String? {
-        rows.flatMap(digitRuns).filter { (8...19).contains($0.count) }.max { $0.count < $1.count }
+    private static func longestNumber(in rows: [String]) -> (number: String, row: Int)? {
+        rows.enumerated().flatMap { row, text in digitRuns(in: text).map { (number: $0, row: row) } }
+            .filter { (8...19).contains($0.number.count) }
+            .max { $0.number.count < $1.number.count }
     }
 
     /// The latest MM/YY on the card, since some also print the date they became valid.

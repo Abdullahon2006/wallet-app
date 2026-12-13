@@ -274,7 +274,7 @@ struct CardDeckView: View {
                 .accessibilityLabel(isCopied ? "Copied" : "Copy number")
             }
 
-            if card.barcodeData != nil {
+            if card.barcodeData != nil, card.barcodeFormat != nil {
                 actionPill("Code", icon: "barcode") { barcodeCard = card }
             }
 

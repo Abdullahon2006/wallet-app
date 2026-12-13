@@ -9,6 +9,7 @@ struct BarcodeDisplayView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @State private var barcodeImage: UIImage?
     @State private var lockManager = LockManager.shared
     @State private var previousBrightness: CGFloat?
 
@@ -25,7 +26,7 @@ struct BarcodeDisplayView: View {
                     .foregroundStyle(.white.opacity(0.7))
 
                 // Barcode image
-                if let barcodeImage = BarcodeGenerator.generate(from: data, format: format) {
+                if let barcodeImage {
                     Image(uiImage: barcodeImage)
                         .resizable()
                         .scaledToFit()
@@ -72,21 +73,24 @@ struct BarcodeDisplayView: View {
                 .padding(.bottom, 40)
             }
         }
-        .onAppear { brighten() }
+        .onAppear {
+            barcodeImage = BarcodeGenerator.generate(from: data, format: format)
+            brighten()
+        }
         .onDisappear { restoreBrightness() }
         .onChange(of: scenePhase) { _, phase in
             // A changed brightness outlives the app, so put it back when the user leaves
-            if phase == .active && !lockManager.isLocked { brighten() } else { restoreBrightness() }
+            if phase == .active { brighten() } else { restoreBrightness() }
         }
         .onChange(of: lockManager.isLocked) { _, isLocked in
             // This screen stays open under the lock screen
-            if isLocked { restoreBrightness() } else { brighten() }
+            if isLocked { restoreBrightness() } else if scenePhase == .active { brighten() }
         }
         .statusBarHidden(true)
     }
 
     private func brighten() {
-        guard previousBrightness == nil else { return }
+        guard previousBrightness == nil, !lockManager.isLocked else { return }
         previousBrightness = UIScreen.main.brightness
         UIScreen.main.brightness = 1.0
     }

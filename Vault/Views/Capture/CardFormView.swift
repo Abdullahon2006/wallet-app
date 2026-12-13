@@ -205,7 +205,7 @@ struct CardFormView: View {
         if photosInProgress > 0 {
             HStack(spacing: 10) {
                 ProgressView().tint(.white)
-                Text("Reading the card…")
+                Text("Working on the photo…")
             }
             .font(.subheadline)
             .foregroundStyle(.white.opacity(0.8))
@@ -344,7 +344,8 @@ struct CardFormView: View {
                     setPhoto(full, side: side)
                 }
             }
-            if photo != nil {
+            if let photo {
+                Button("Rotate", systemImage: "rotate.right") { rotate(photo, side: side) }
                 Button("Remove Photo", systemImage: "trash", role: .destructive) {
                     uncropped[side] = nil
                     setPhoto(nil, side: side)
@@ -416,10 +417,21 @@ struct CardFormView: View {
                 draft.fill(from: result.fields)
                 if draft != before {
                     scanNote = "Filled in from your photo. Please check it."
-                } else if photo.side == .front, result.fields.isEmpty {
+                } else if photo.side == .front, result.fields.isEmpty, scanNote == nil {
                     scanNote = "No details could be read. Type them in below."
                 }
             }
+        }
+    }
+
+    private func rotate(_ photo: Data, side: Side) {
+        photosInProgress += 1
+        Task {
+            defer { photosInProgress -= 1 }
+            let turned = await Task.detached {
+                CardPhoto.downsampled(photo).flatMap { CardPhoto.rotated($0, .right) }.flatMap(CardPhoto.encoded)
+            }.value
+            if let turned { setPhoto(turned, side: side) }
         }
     }
 

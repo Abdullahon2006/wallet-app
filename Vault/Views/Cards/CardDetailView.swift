@@ -39,7 +39,7 @@ struct CardDetailView: View {
 
                         // Quick actions
                         HStack(spacing: 16) {
-                            if card.barcodeData != nil {
+                            if card.barcodeData != nil, card.barcodeFormat != nil {
                                 quickActionButton(icon: "barcode", label: "Barcode") {
                                     showBarcodeDisplay = true
                                 }
@@ -119,6 +119,11 @@ struct CardDetailView: View {
                 if let barcodeData = card.barcodeData, let format = card.barcodeFormat {
                     BarcodeDisplayView(data: barcodeData, format: format, cardName: card.displayName)
                 }
+            }
+            .onChange(of: lockManager.isLocked) {
+                // This screen stays open under the lock screen
+                isCardRevealed = false
+                revealedLabels = []
             }
             .confirmationDialog("Delete Card", isPresented: $showDeleteConfirmation) {
                 Button("Delete", role: .destructive) {
