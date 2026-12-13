@@ -156,6 +156,12 @@ struct CardTypeConfig {
         }
     }
 
+    /// The name to save for a card, falling back when the user left it empty.
+    static func resolvedName(_ input: String, for type: CardType) -> String {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? type.displayName : trimmed
+    }
+
     /// Formats card number input based on card type.
     static func formatNumber(_ raw: String, for type: CardType) -> String {
         switch type {

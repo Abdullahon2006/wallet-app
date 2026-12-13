@@ -40,6 +40,8 @@ final class BackupService: @unchecked Sendable {
         let cardNumber: String?
         let expiryDate: String?
         let cardholderName: String?
+        /// Missing from version 1 backups.
+        let secondaryField: String?
         let notes: String?
         let barcodeData: String?
         let barcodeFormatRawValue: String?
@@ -83,6 +85,7 @@ final class BackupService: @unchecked Sendable {
                 cardNumber: card.cardNumber,
                 expiryDate: card.expiryDate,
                 cardholderName: card.cardholderName,
+                secondaryField: card.secondaryField,
                 notes: card.notes,
                 barcodeData: card.barcodeData,
                 barcodeFormatRawValue: card.barcodeFormatRawValue,
@@ -95,7 +98,7 @@ final class BackupService: @unchecked Sendable {
         }
 
         let payload = BackupPayload(
-            version: 1,
+            version: 2,
             exportedAt: Date(),
             categories: categoryDTOs,
             cards: cardDTOs
@@ -117,6 +120,8 @@ final class BackupService: @unchecked Sendable {
     ///   - passphrase: The passphrase used during export.
     ///   - modelContext: The SwiftData model context to insert into.
     /// - Returns: A summary of what was imported.
+    ///
+    /// Records already in the vault are matched by ID. A card is only overwritten when the backup's copy is newer.
     @discardableResult
     func importBackup(data: Data, passphrase: String, modelContext: ModelContext) throws -> ImportSummary {
         // Decrypt → decompress → deserialize
@@ -125,43 +130,65 @@ final class BackupService: @unchecked Sendable {
         let payload = try JSONDecoder().decode(BackupPayload.self, from: decompressed)
 
         // Insert categories first (cards reference them)
-        var categoryMap: [UUID: Category] = [:]
-        for dto in payload.categories {
+        var categoryMap = Dictionary(
+            try modelContext.fetch(FetchDescriptor<Category>()).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var categoriesImported = 0
+        for dto in payload.categories where categoryMap[dto.id] == nil {
             let category = Category(name: dto.name, colorHex: dto.colorHex, iconName: dto.iconName)
             category.id = dto.id
             category.createdAt = dto.createdAt
             modelContext.insert(category)
             categoryMap[dto.id] = category
+            categoriesImported += 1
         }
 
-        // Insert cards
+        // Insert or update cards
+        var existingCards = Dictionary(
+            try modelContext.fetch(FetchDescriptor<CardItem>()).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var cardsImported = 0
         for dto in payload.cards {
-            let card = CardItem(
-                type: CardType(rawValue: dto.typeRawValue) ?? .custom,
-                displayName: dto.displayName,
-                frontImageData: dto.frontImageData,
-                backImageData: dto.backImageData,
-                cardNumber: dto.cardNumber,
-                expiryDate: dto.expiryDate,
-                cardholderName: dto.cardholderName,
-                notes: dto.notes,
-                barcodeData: dto.barcodeData,
-                barcodeFormat: dto.barcodeFormatRawValue.flatMap { BarcodeFormat(rawValue: $0) },
-                colorHex: dto.colorHex,
-                iconName: dto.iconName,
-                category: dto.categoryId.flatMap { categoryMap[$0] }
-            )
-            card.id = dto.id
+            let card: CardItem
+            if let existing = existingCards[dto.id] {
+                guard dto.updatedAt > existing.updatedAt else { continue }
+                card = existing
+            } else {
+                card = CardItem()
+                card.id = dto.id
+                modelContext.insert(card)
+                existingCards[dto.id] = card
+            }
+
+            card.cardType = CardType(rawValue: dto.typeRawValue) ?? .custom
+            card.displayName = dto.displayName
+            card.frontImageData = dto.frontImageData
+            card.backImageData = dto.backImageData
+            card.cardNumber = dto.cardNumber
+            card.expiryDate = dto.expiryDate
+            card.cardholderName = dto.cardholderName
+            if payload.version >= 2 {
+                card.secondaryField = dto.secondaryField
+            }
+            card.notes = dto.notes
+            card.barcodeData = dto.barcodeData
+            card.barcodeFormat = dto.barcodeFormatRawValue.flatMap { BarcodeFormat(rawValue: $0) }
+            card.colorHex = dto.colorHex
+            card.iconName = dto.iconName
+            card.category = dto.categoryId.flatMap { categoryMap[$0] }
             card.createdAt = dto.createdAt
             card.updatedAt = dto.updatedAt
-            modelContext.insert(card)
+            cardsImported += 1
         }
 
         try modelContext.save()
 
         return ImportSummary(
-            categoriesImported: payload.categories.count,
-            cardsImported: payload.cards.count,
+            categoriesImported: categoriesImported,
+            cardsImported: cardsImported,
+            cardsSkipped: payload.cards.count - cardsImported,
             exportedAt: payload.exportedAt
         )
     }
@@ -169,13 +196,15 @@ final class BackupService: @unchecked Sendable {
     struct ImportSummary {
         let categoriesImported: Int
         let cardsImported: Int
+        let cardsSkipped: Int
         let exportedAt: Date
     }
 
     // MARK: - Compression (using Apple's Compression framework)
 
     private func compress(_ data: Data) throws -> Data {
-        let bufferSize = max(data.count, 64)
+        // Small or already-compressed data can grow slightly, so leave some headroom
+        let bufferSize = data.count + 4096
         var destinationBuffer = Data(count: bufferSize)
 
         let compressedSize = destinationBuffer.withUnsafeMutableBytes { destPtr in

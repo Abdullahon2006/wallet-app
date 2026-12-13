@@ -10,6 +10,8 @@ struct SettingsView: View {
     @AppStorage("sensitiveMode") private var sensitiveMode: Bool = false
     @AppStorage("useBiometrics") private var useBiometrics: Bool = true
 
+    // The Keychain isn't observable, so this is refreshed when passcode setup closes
+    @State private var hasPasscode: Bool = KeychainManager.shared.hasPasscode
     @State private var showPasscodeSetup: Bool = false
     @State private var showExport: Bool = false
     @State private var showImport: Bool = false
@@ -36,8 +38,8 @@ struct SettingsView: View {
                             settingsRow(
                                 icon: "lock.fill",
                                 iconColor: "#4F46E5",
-                                title: KeychainManager.shared.hasPasscode ? "Change Passcode" : "Set Passcode",
-                                subtitle: KeychainManager.shared.hasPasscode ? "Passcode is set" : "No passcode configured"
+                                title: hasPasscode ? "Change Passcode" : "Set Passcode",
+                                subtitle: hasPasscode ? "Passcode is set" : "No passcode configured"
                             )
                         }
 
@@ -48,10 +50,13 @@ struct SettingsView: View {
                                     icon: biometricManager.biometricIcon,
                                     iconColor: "#059669",
                                     title: biometricManager.biometricName,
-                                    subtitle: "Unlock with \(biometricManager.biometricName)"
+                                    subtitle: hasPasscode
+                                        ? "Unlock with \(biometricManager.biometricName)"
+                                        : "Set a passcode to turn this off"
                                 )
                             }
                             .tint(Color(hex: "#4F46E5"))
+                            .disabled(!hasPasscode)
                         }
 
                         // Auto-lock
@@ -140,7 +145,7 @@ struct SettingsView: View {
                             icon: "doc.text.fill",
                             iconColor: "#475569",
                             title: "License",
-                            subtitle: "MIT"
+                            subtitle: "AGPL-3.0"
                         )
 
                         settingsRow(
@@ -161,8 +166,10 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .toolbarColorScheme(.dark, for: .navigationBar)
-            .sheet(isPresented: $showPasscodeSetup) {
-                PasscodeSetupView(isChanging: KeychainManager.shared.hasPasscode)
+            .sheet(isPresented: $showPasscodeSetup, onDismiss: {
+                hasPasscode = KeychainManager.shared.hasPasscode
+            }) {
+                PasscodeSetupView(isChanging: hasPasscode)
             }
             .sheet(isPresented: $showExport) {
                 ExportView()

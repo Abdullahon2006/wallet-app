@@ -33,3 +33,18 @@ targets:
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: "YES"
     entitlements:
       path: Vault/Vault.entitlements
+    scheme:
+      testTargets:
+        - VaultTests
+
+  VaultTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: VaultTests
+    dependencies:
+      - target: Vault
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: com.vault.app.tests

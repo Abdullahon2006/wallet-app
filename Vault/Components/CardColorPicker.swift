@@ -42,6 +42,7 @@ struct CardColorPicker: View {
                         selectedHex = item.hex
                     }
                     .accessibilityLabel(item.name)
+                    .accessibilityAddTraits(selectedHex == item.hex ? [.isButton, .isSelected] : .isButton)
             }
         }
     }

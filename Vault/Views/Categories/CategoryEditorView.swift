@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Editor for creating or modifying a category.
@@ -83,6 +84,8 @@ struct CategoryEditorView: View {
                                                     .stroke(iconName == icon ? (Color(hex: colorHex) ?? .blue) : .clear, lineWidth: 1.5)
                                             )
                                     }
+                                    .accessibilityLabel(iconLabel(icon))
+                                    .accessibilityAddTraits(iconName == icon ? .isSelected : [])
                                 }
                             }
                             .padding(16)
@@ -127,6 +130,11 @@ struct CategoryEditorView: View {
                 }
             }
         }
+    }
+
+    /// "cup.and.saucer.fill" -> "cup and saucer"
+    private func iconLabel(_ icon: String) -> String {
+        icon.split(separator: ".").filter { $0 != "fill" && $0 != "2" }.joined(separator: " ")
     }
 
     private func save() {

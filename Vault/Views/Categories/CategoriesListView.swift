@@ -43,6 +43,7 @@ struct CategoriesListView: View {
                             .font(.title3)
                             .foregroundStyle(.white)
                     }
+                    .accessibilityLabel("New category")
                 }
             }
             .sheet(isPresented: $showEditor) {

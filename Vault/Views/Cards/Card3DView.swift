@@ -20,38 +20,7 @@ struct Card3DView: UIViewRepresentable {
         let scene = SCNScene()
         sceneView.scene = scene
 
-        // Card plane (credit card aspect ratio ≈ 1.586:1)
-        let cardWidth: CGFloat = 3.4
-        let cardHeight: CGFloat = cardWidth / 1.586
-        let cardPlane = SCNPlane(width: cardWidth, height: cardHeight)
-        cardPlane.cornerRadius = 0.15
-
-        // Front material
-        let frontMaterial = SCNMaterial()
-        if let frontImage = frontImage {
-            frontMaterial.diffuse.contents = frontImage
-        } else {
-            frontMaterial.diffuse.contents = UIColor(cardColor)
-        }
-        frontMaterial.lightingModel = .physicallyBased
-        frontMaterial.roughness.contents = 0.4
-        frontMaterial.metalness.contents = 0.1
-
-        // Back material
-        let backMaterial = SCNMaterial()
-        if let backImage = backImage {
-            backMaterial.diffuse.contents = backImage
-        } else {
-            backMaterial.diffuse.contents = UIColor(cardColor).withAlphaComponent(0.8)
-        }
-        backMaterial.lightingModel = .physicallyBased
-        backMaterial.roughness.contents = 0.5
-        backMaterial.metalness.contents = 0.05
-
-        cardPlane.materials = [frontMaterial, backMaterial]
-
-        let cardNode = SCNNode(geometry: cardPlane)
-        cardNode.name = "card"
+        let cardNode = Self.makeCardNode(front: frontImage, back: backImage, color: cardColor)
         scene.rootNode.addChildNode(cardNode)
 
         // Camera
@@ -95,7 +64,64 @@ struct Card3DView: UIViewRepresentable {
         return sceneView
     }
 
+    /// Builds the two-sided card geometry.
+    static func makeCardNode(front frontImage: UIImage?, back backImage: UIImage?, color cardColor: Color) -> SCNNode {
+        // Card plane (credit card aspect ratio ≈ 1.586:1)
+        let cardWidth: CGFloat = 3.4
+        let cardHeight: CGFloat = cardWidth / 1.586
+        let cardPlane = SCNPlane(width: cardWidth, height: cardHeight)
+        cardPlane.cornerRadius = 0.15
+
+        // Front material
+        let frontMaterial = SCNMaterial()
+        frontMaterial.diffuse.contents = frontContents(frontImage, cardColor)
+        frontMaterial.lightingModel = .physicallyBased
+        frontMaterial.roughness.contents = 0.4
+        frontMaterial.metalness.contents = 0.1
+
+        // Back material
+        let backMaterial = SCNMaterial()
+        backMaterial.diffuse.contents = backContents(backImage, cardColor)
+        backMaterial.lightingModel = .physicallyBased
+        backMaterial.roughness.contents = 0.5
+        backMaterial.metalness.contents = 0.05
+
+        cardPlane.materials = [frontMaterial]
+        let frontNode = SCNNode(geometry: cardPlane)
+        frontNode.name = "front"
+
+        // A plane is one-sided, so the back is a second plane facing the other way.
+        let backPlane = SCNPlane(width: cardWidth, height: cardHeight)
+        backPlane.cornerRadius = cardPlane.cornerRadius
+        backPlane.materials = [backMaterial]
+        let backNode = SCNNode(geometry: backPlane)
+        backNode.name = "back"
+        backNode.eulerAngles.y = .pi
+
+        let cardNode = SCNNode()
+        cardNode.name = "card"
+        cardNode.addChildNode(frontNode)
+        cardNode.addChildNode(backNode)
+        return cardNode
+    }
+
+    private static func frontContents(_ image: UIImage?, _ color: Color) -> Any {
+        image ?? UIColor(color)
+    }
+
+    private static func backContents(_ image: UIImage?, _ color: Color) -> Any {
+        image ?? UIColor(color).withAlphaComponent(0.8)
+    }
+
     func updateUIView(_ uiView: SCNView, context: Context) {
+        // Pick up edits made while the card is on screen
+        if let cardNode = context.coordinator.cardNode {
+            let front = cardNode.childNode(withName: "front", recursively: false)
+            let back = cardNode.childNode(withName: "back", recursively: false)
+            front?.geometry?.firstMaterial?.diffuse.contents = Self.frontContents(frontImage, cardColor)
+            back?.geometry?.firstMaterial?.diffuse.contents = Self.backContents(backImage, cardColor)
+        }
+
         // Update the flip state if toggled externally
         context.coordinator.updateFlipState(showBack: isShowingBack)
     }
@@ -112,6 +138,7 @@ struct Card3DView: UIViewRepresentable {
 
         private var currentAngleY: Float = 0
         private var lastPanAngleY: Float = 0
+        private var isDragging = false
 
         init(isShowingBack: Binding<Bool>) {
             _isShowingBack = isShowingBack
@@ -124,6 +151,7 @@ struct Card3DView: UIViewRepresentable {
 
             switch gesture.state {
             case .began:
+                isDragging = true
                 lastPanAngleY = currentAngleY
 
             case .changed:
@@ -144,6 +172,7 @@ struct Card3DView: UIViewRepresentable {
                 }
 
             case .ended, .cancelled:
+                isDragging = false
                 // Snap to nearest face
                 let normalizedAngle = normalizeAngle(currentAngleY)
                 let targetAngle: Float
@@ -173,7 +202,8 @@ struct Card3DView: UIViewRepresentable {
         }
 
         func updateFlipState(showBack: Bool) {
-            guard let cardNode = cardNode else { return }
+            // Crossing the halfway point mid-drag changes `showBack`; the finger stays in control
+            guard !isDragging, let cardNode = cardNode else { return }
             let targetAngle: Float = showBack ? Float.pi : 0
 
             guard abs(currentAngleY - targetAngle) > 0.01 else { return }

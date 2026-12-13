@@ -100,6 +100,7 @@ struct CardDeckView: View {
                                 .padding(7)
                                 .background(.white.opacity(0.1), in: Circle())
                         }
+                        .accessibilityLabel(displayMode == .walletStack ? "Show as list" : "Show as stack")
                     }
                 }
 
@@ -117,6 +118,7 @@ struct CardDeckView: View {
                                 )
                             )
                     }
+                    .accessibilityLabel("Add card")
                 }
             }
             .sheet(isPresented: $showAddSheet) {
@@ -154,6 +156,8 @@ struct CardDeckView: View {
                         .onTapGesture {
                             handleCardTap(card: card)
                         }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
 
                     // Floating action pill when card is focused
                     if isFocused {
@@ -180,6 +184,7 @@ struct CardDeckView: View {
                                     .padding(9)
                                     .background(.ultraThinMaterial, in: Circle())
                             }
+                            .accessibilityLabel("Close")
                         }
                         .transition(.scale.combined(with: .opacity))
                     }
@@ -237,6 +242,8 @@ struct CardDeckView: View {
                         generator.impactOccurred()
                         selectedCard = card
                     }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
@@ -265,7 +272,7 @@ struct CardDeckView: View {
 
             VStack(spacing: 8) {
                 Text("Your Vault is Empty")
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .font(.system(.title2, design: .rounded, weight: .bold))
                     .foregroundStyle(.white)
 
                 Text("Add credit cards, IDs, passports, loyalty passes, or membership cards.")
@@ -329,7 +336,7 @@ struct CardDeckView: View {
     private func chipButton(name: String, color: Color = .white, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(name)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(isSelected ? .white : .white.opacity(0.65))
                 .padding(.horizontal, 16)
                 .padding(.vertical, 7)
@@ -385,7 +392,7 @@ struct AddCardFlowView: View {
 
                     VStack(spacing: 6) {
                         Text("Add to Vault")
-                            .font(.system(size: 26, weight: .bold, design: .rounded))
+                            .font(.system(.title, design: .rounded, weight: .bold))
                             .foregroundStyle(.white)
 
                         Text("Choose how you'd like to input your card details")
@@ -470,7 +477,7 @@ struct AddCardFlowView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.callout.weight(.semibold))
                         .foregroundStyle(.white)
                     Text(subtitle)
                         .font(.caption)
