@@ -9,7 +9,7 @@ enum CardPhoto {
     static let cardAspect: CGFloat = 1.586
 
     /// Enough detail for a full-width card on the sharpest iPhone screen.
-    private static let displayPixels: CGFloat = 1400
+    private static let displayPixels: CGFloat = 1250
     private static let storedPixels: CGFloat = 1800
 
     // MARK: - Display
@@ -21,9 +21,13 @@ enum CardPhoto {
         return cache
     }()
 
+    /// The photo if it has been decoded already.
+    static func cachedImage(for data: Data) -> UIImage? {
+        cache.object(forKey: cacheKey(data))
+    }
+
     /// The photo at screen size, decoded only once so that scrolling and dragging stay smooth.
-    static func image(from data: Data?) -> UIImage? {
-        guard let data, !data.isEmpty else { return nil }
+    static func image(from data: Data) -> UIImage? {
         let key = cacheKey(data)
         if let cached = cache.object(forKey: key) { return cached }
         guard let decoded = downsampled(data, maxPixels: displayPixels) else { return nil }
@@ -33,7 +37,8 @@ enum CardPhoto {
     }
 
     /// Samples the file instead of hashing megabytes each time a card is drawn.
-    private static func cacheKey(_ data: Data) -> NSString {
+    static func cacheKey(_ data: Data) -> NSString {
+        guard !data.isEmpty else { return "" }
         var hasher = Hasher()
         data.withUnsafeBytes { bytes in
             for part in 0..<4 {
@@ -59,7 +64,14 @@ enum CardPhoto {
     }
 
     static func downsampled(_ image: UIImage) -> CGImage? {
-        image.jpegData(compressionQuality: 0.95).flatMap { downsampled($0) }
+        let pixels = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+        let scale = min(1, storedPixels / max(pixels.width, pixels.height, 1))
+        let size = CGSize(width: (pixels.width * scale).rounded(), height: (pixels.height * scale).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format)
+            .image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }.cgImage
     }
 
     static func encoded(_ image: CGImage) -> Data? {

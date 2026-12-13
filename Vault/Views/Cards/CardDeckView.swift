@@ -32,6 +32,8 @@ struct CardDeckView: View {
 
     // Rearranging
     @State private var draggedID: UUID?
+    /// Keeps a dropped card in front until it has settled.
+    @State private var frontID: UUID?
     @State private var dragY: CGFloat = 0
     @State private var grabOffset: CGFloat = 0
     /// The order while a card is being dragged, saved when it is dropped.
@@ -222,8 +224,10 @@ struct CardDeckView: View {
                         .onTapGesture { handleCardTap(card: card) }
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
-                        .accessibilityAction(named: "Move Up") { shift(card, by: -1) }
-                        .accessibilityAction(named: "Move Down") { shift(card, by: 1) }
+                        .accessibilityActions {
+                            if index > 0 { Button("Move Up") { shift(card, by: -1) } }
+                            if index < cardList.count - 1 { Button("Move Down") { shift(card, by: 1) } }
+                        }
 
                     if isFocused {
                         focusedActions(card)
@@ -239,7 +243,7 @@ struct CardDeckView: View {
                             .id(FocusArea(id: card.id))
                     }
                 }
-                .zIndex(isDragged ? 999 : Double(index))
+                .zIndex(frontID == card.id ? 999 : Double(index))
                 .id(card.id)
             }
         }
@@ -333,6 +337,7 @@ struct CardDeckView: View {
         dragOrder = order
         dragY = CGFloat(index) * CardStackLayout.peek
         grabOffset = y - dragY
+        frontID = order[index]
         withAnimation(Self.spring) { draggedID = order[index] }
     }
 
@@ -346,11 +351,13 @@ struct CardDeckView: View {
     }
 
     private func endDrag() {
-        guard draggedID != nil else { return }
+        guard let dropped = draggedID else { return }
         withAnimation(Self.spring) {
             save(order: dragOrder)
             draggedID = nil
             dragOrder = []
+        } completion: {
+            if draggedID == nil, frontID == dropped { frontID = nil }
         }
     }
 
@@ -366,7 +373,7 @@ struct CardDeckView: View {
         var visible = order.makeIterator()
         let shown = Set(order)
         let all = cards.sorted(by: CardItem.deckOrder).map { shown.contains($0.id) ? (visible.next() ?? $0.id) : $0.id }
-        let positions = Dictionary(uniqueKeysWithValues: all.enumerated().map { ($1, $0) })
+        let positions = Dictionary(all.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         for card in cards where card.sortIndex != positions[card.id] {
             card.sortIndex = positions[card.id] ?? card.sortIndex
         }

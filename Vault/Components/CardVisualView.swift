@@ -24,11 +24,17 @@ struct CardVisualView: View {
 
     var body: some View {
         Group {
-            if let image = CardPhoto.image(from: frontImageData) {
+            if let frontImageData {
                 // A photo already shows the real card, so nothing is drawn over it
-                CardPhotoView(image: image, hiddenBehind: isSensitive ? title : nil)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(title), photo")
+                StoredPhoto(data: frontImageData) { image in
+                    if let image {
+                        CardPhotoView(image: image, hiddenBehind: isSensitive ? title : nil)
+                    } else {
+                        CardGradient(color: baseColor)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(title), photo")
             } else {
                 // Backgrounds, unlike a ZStack, can't push the text around when the artwork is larger than the card
                 face

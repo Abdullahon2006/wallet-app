@@ -54,16 +54,18 @@ struct CardPhotoView: View {
         }
         .overlay {
             if let hiddenBehind {
-                VStack(spacing: 8) {
-                    Image(systemName: "eye.slash.fill")
-                        .font(.title3)
+                // At the top, which stays visible when other cards overlap this one
+                HStack {
                     Text(hiddenBehind)
-                        .font(.headline)
                         .lineLimit(1)
+                    Spacer()
+                    Image(systemName: "eye.slash.fill")
                 }
+                .font(.headline)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .foregroundStyle(.white)
-                .padding()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(18)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background(.black.opacity(0.35))
             } else if !isCardShaped {
                 Image(uiImage: image).resizable().scaledToFit()
@@ -79,6 +81,24 @@ struct CardPhotoView: View {
     }
 }
 
+/// Gives `content` a stored photo, decoding it in the background the first time. Until then the photo is `nil`.
+struct StoredPhoto<Content: View>: View {
+    let data: Data
+    @ViewBuilder let content: (UIImage?) -> Content
+    @State private var loaded: (key: NSString, image: UIImage?)?
+
+    var body: some View {
+        let key = CardPhoto.cacheKey(data)
+        content(CardPhoto.cachedImage(for: data) ?? (loaded?.key == key ? loaded?.image : nil))
+            .task(id: key) {
+                guard CardPhoto.cachedImage(for: data) == nil else { return }
+                let data = data
+                let image = await Task.detached(priority: .userInitiated) { CardPhoto.image(from: data) }.value
+                if !Task.isCancelled { loaded = (key, image) }
+            }
+    }
+}
+
 /// The back of a card: its photo if there is one, otherwise a plain back with the security code.
 struct CardBackView: View {
     let card: CardItem
@@ -86,8 +106,14 @@ struct CardBackView: View {
 
     var body: some View {
         Group {
-            if let image = CardPhoto.image(from: card.backImageData) {
-                CardPhotoView(image: image, hiddenBehind: isSensitive ? "BACK" : nil)
+            if let photo = card.backImageData {
+                StoredPhoto(data: photo) { image in
+                    if let image {
+                        CardPhotoView(image: image, hiddenBehind: isSensitive ? "BACK" : nil)
+                    } else {
+                        CardGradient(color: card.color)
+                    }
+                }
             } else {
                 ZStack {
                     CardGradient(color: card.color)

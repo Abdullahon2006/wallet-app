@@ -18,6 +18,8 @@ private struct CardCamera: ViewModifier {
     @State private var isShowingCamera = false
     @State private var pages: [UIImage] = []
     @State private var problem: Problem?
+    /// Shown once the camera has closed, since iOS drops an alert that appears during the transition.
+    @State private var cameraFailed = false
 
     private enum Problem {
         case noPermission, unavailable, failed
@@ -39,6 +41,10 @@ private struct CardCamera: ViewModifier {
                 Task { await open() }
             }
             .fullScreenCover(isPresented: $isShowingCamera, onDismiss: {
+                if cameraFailed {
+                    cameraFailed = false
+                    problem = .failed
+                }
                 guard !pages.isEmpty else { return }
                 let captured = pages
                 pages = []
@@ -47,14 +53,14 @@ private struct CardCamera: ViewModifier {
                 DocumentCamera { result in
                     switch result {
                     case .success(let images): pages = images
-                    case .failure:             problem = .failed
+                    case .failure:             cameraFailed = true
                     }
                     isShowingCamera = false
                 }
                 .ignoresSafeArea()
             }
             .alert("Can't Scan", isPresented: Binding(
-                get: { problem != nil && !isShowingCamera }, set: { if !$0 { problem = nil } }
+                get: { problem != nil }, set: { if !$0 { problem = nil } }
             ), presenting: problem) { problem in
                 if problem == .noPermission {
                     Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }

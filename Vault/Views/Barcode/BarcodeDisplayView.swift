@@ -9,6 +9,7 @@ struct BarcodeDisplayView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @State private var lockManager = LockManager.shared
     @State private var previousBrightness: CGFloat?
 
     var body: some View {
@@ -75,7 +76,11 @@ struct BarcodeDisplayView: View {
         .onDisappear { restoreBrightness() }
         .onChange(of: scenePhase) { _, phase in
             // A changed brightness outlives the app, so put it back when the user leaves
-            if phase == .active { brighten() } else { restoreBrightness() }
+            if phase == .active && !lockManager.isLocked { brighten() } else { restoreBrightness() }
+        }
+        .onChange(of: lockManager.isLocked) { _, isLocked in
+            // This screen stays open under the lock screen
+            if isLocked { restoreBrightness() } else { brighten() }
         }
         .statusBarHidden(true)
     }

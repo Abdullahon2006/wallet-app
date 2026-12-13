@@ -61,7 +61,9 @@ struct CardDraft: Equatable {
 
     /// Adds what a scan found, without touching anything already filled in.
     mutating func fill(from scan: ScannedFields) {
-        let isUntouched = number.isEmpty && holder.isEmpty && expiry.isEmpty && secondary.isEmpty
+        // Only while the type is still the one the form starts with, so a choice the user made stays
+        let isUntouched = type == CardDraft().type
+            && [name, number, holder, expiry, secondary].allSatisfy(\.isEmpty)
         if let scannedType = scan.type, isUntouched { type = scannedType }
         if number.isEmpty, let value = scan.number { number = CardTypeConfig.formatNumber(value, for: type) }
         if holder.isEmpty, let value = scan.holder { holder = value }

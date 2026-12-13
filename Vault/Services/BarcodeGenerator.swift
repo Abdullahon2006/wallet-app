@@ -6,6 +6,13 @@ import CoreImage.CIFilterBuiltins
 /// Generates barcode and QR code images using CoreImage filters.
 enum BarcodeGenerator {
 
+    private static let context = CIContext()
+
+    /// Whether `data` fits the format. Cheap enough to check while typing, since nothing is drawn.
+    static func canGenerate(from data: String, format: BarcodeFormat) -> Bool {
+        generateCIImage(from: data, format: format) != nil
+    }
+
     /// Generates a barcode/QR image from the given data string and format.
     /// - Parameters:
     ///   - data: The string to encode.
@@ -19,7 +26,7 @@ enum BarcodeGenerator {
         let scale = max(1, min(size.width / ciImage.extent.width, size.height / ciImage.extent.height).rounded(.down))
         let scaledImage = ciImage.samplingNearest().transformed(by: CGAffineTransform(scaleX: scale, y: scale))
 
-        guard let cgImage = CIContext().createCGImage(scaledImage, from: scaledImage.extent) else { return nil }
+        guard let cgImage = context.createCGImage(scaledImage, from: scaledImage.extent) else { return nil }
         return UIImage(cgImage: cgImage)
     }
 

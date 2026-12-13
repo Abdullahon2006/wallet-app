@@ -10,6 +10,7 @@ struct AddCardFlowView: View {
     @State private var showCamera = false
     @State private var showLibrary = false
     @State private var libraryItem: PhotosPickerItem?
+    @State private var isLoadingPhoto = false
     @State private var photoFailed = false
 
     var body: some View {
@@ -50,6 +51,15 @@ struct AddCardFlowView: View {
                             .multilineTextAlignment(.center)
                     }
 
+                    if isLoadingPhoto {
+                        HStack(spacing: 10) {
+                            ProgressView().tint(.white)
+                            Text("Loading the photo…")
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.8))
+                    }
+
                     VStack(spacing: 16) {
                         optionButton(
                             icon: "camera.fill",
@@ -72,6 +82,9 @@ struct AddCardFlowView: View {
                             gradient: [Color(hex: "#059669")!, Color(hex: "#0D9488")!]
                         ) { startingPhotos = [] }
                     }
+                    // A photo stored in iCloud can take a while
+                    .disabled(isLoadingPhoto)
+                    .opacity(isLoadingPhoto ? 0.5 : 1)
                 }
                 .padding(.horizontal, 24)
                 .frame(maxWidth: 520)
@@ -92,7 +105,9 @@ struct AddCardFlowView: View {
             .onChange(of: libraryItem) { _, item in
                 guard let item else { return }
                 libraryItem = nil
+                isLoadingPhoto = true
                 Task {
+                    defer { isLoadingPhoto = false }
                     if let data = try? await item.loadTransferable(type: Data.self) {
                         startingPhotos = [.init(side: .front, source: .library(data))]
                     } else {

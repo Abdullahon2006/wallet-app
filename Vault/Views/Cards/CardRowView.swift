@@ -3,6 +3,8 @@ import SwiftUI
 /// A single card rendered as a premium physical card in the wallet deck view.
 struct CardRowView: View {
     let card: CardItem
+    /// Shows the card even in Sensitive Mode.
+    var isRevealed: Bool = false
     @State private var lockManager = LockManager.shared
 
     var body: some View {
@@ -16,7 +18,7 @@ struct CardRowView: View {
             colorHex: card.colorHex,
             frontImageData: card.frontImageData,
             categoryColor: card.category?.color,
-            isSensitive: lockManager.isSensitiveModeEnabled
+            isSensitive: lockManager.isSensitiveModeEnabled && !isRevealed
         )
         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }

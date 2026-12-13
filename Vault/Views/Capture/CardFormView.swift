@@ -277,7 +277,7 @@ struct CardFormView: View {
                     .textInputAutocapitalization(.never)
 
                 if !draft.barcodeData.isEmpty,
-                   BarcodeGenerator.generate(from: draft.barcodeData, format: draft.barcodeFormat) == nil {
+                   !BarcodeGenerator.canGenerate(from: draft.barcodeData, format: draft.barcodeFormat) {
                     Label("These contents don't fit this format", systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
@@ -316,14 +316,18 @@ struct CardFormView: View {
                 .accessibilityLabel(label)
                 .foregroundStyle(.white)
                 .padding(11)
-                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+                .background {
+                    // The whole box is tappable. Behind the text, so it never takes taps that move the cursor
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(.white.opacity(0.07))
+                        .contentShape(Rectangle())
+                        .onTapGesture { focus = field }
+                }
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
                         .stroke(.white.opacity(focus == field ? 0.5 : 0.12), lineWidth: 1)
+                        .allowsHitTesting(false)
                 )
-                // The whole box is tappable, not just the text
-                .contentShape(Rectangle())
-                .onTapGesture { focus = field }
         }
     }
 
@@ -351,8 +355,10 @@ struct CardFormView: View {
                 Color.white.opacity(0.06)
                     .aspectRatio(CardPhoto.cardAspect, contentMode: .fit)
                     .overlay {
-                        if let image = CardPhoto.image(from: photo) {
-                            CardPhotoView(image: image)
+                        if let photo {
+                            StoredPhoto(data: photo) { image in
+                                if let image { CardPhotoView(image: image) } else { Color.clear }
+                            }
                         } else {
                             Image(systemName: "photo.badge.plus")
                                 .font(.title2)
@@ -390,7 +396,7 @@ struct CardFormView: View {
             var result: OCRService.Result?
             switch photo.source {
             case .scan(let image):
-                if let decoded = CardPhoto.downsampled(image) {
+                if let decoded = await Task.detached(operation: { CardPhoto.downsampled(image) }).value {
                     result = await OCRService.process(decoded, findsCard: false, readsText: photo.side == .front)
                 }
             case .library(let data):
@@ -440,7 +446,8 @@ struct CardFormView: View {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             dismiss()
         } catch {
-            if existingCard == nil { modelContext.delete(card) }
+            // Otherwise the changes would be saved later, even after Cancel
+            modelContext.rollback()
             errorMessage = "The card couldn't be saved. \(error.localizedDescription)"
         }
     }

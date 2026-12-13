@@ -34,30 +34,18 @@ enum OCRService {
         await Task.detached(priority: .userInitiated) {
             let cropped = findsCard ? CardPhoto.croppedToCard(image) : nil
             var photo = cropped ?? image
-            var lines = readsText ? recognizeText(in: photo) : []
-
-            // A card photographed sideways reads best once it is turned
-            if photo.height > photo.width {
-                let upright = readsText ? lines : recognizeText(in: photo)
-                var bestScore = score(upright)
-                for orientation in [CGImagePropertyOrientation.left, .right] {
-                    guard let turned = CardPhoto.rotated(photo, orientation) else { continue }
-                    let turnedLines = recognizeText(in: turned)
-                    if score(turnedLines) > bestScore * 1.3 {
-                        bestScore = score(turnedLines)
-                        photo = turned
-                        if readsText { lines = turnedLines }
-                    }
-                }
+            var lines = recognizeText(in: photo)
+            if let turn = turnToUpright(lines), let upright = CardPhoto.rotated(photo, turn) {
+                photo = upright
+                lines = readsText ? recognizeText(in: upright) : []
             }
 
             guard let data = CardPhoto.encoded(photo) else { return nil }
-            return Result(
-                photo: data,
-                uncropped: cropped == nil ? nil : CardPhoto.encoded(image),
-                // The uncropped photo can hold a barcode printed outside the detected edges
-                fields: fields(from: lines.map(\.text), rows: rows(of: lines), barcode: detectBarcode(in: photo) ?? detectBarcode(in: image))
-            )
+            // The uncropped photo can hold a barcode printed outside the detected edges
+            var fields = fields(from: readsText ? rows(of: lines) : [], barcode: detectBarcode(in: photo) ?? detectBarcode(in: image))
+            // A barcode on the back says nothing about the kind of card
+            if !readsText { fields.type = nil }
+            return Result(photo: data, uncropped: cropped == nil ? nil : CardPhoto.encoded(image), fields: fields)
         }.value
     }
 
@@ -66,8 +54,9 @@ enum OCRService {
     /// A piece of text and where it is, measured from the bottom left corner of the photo.
     struct Fragment {
         var text: String
-        var confidence: Float = 1
         var box: CGRect
+        /// From the start of the text to its end: points right for upright text, up or down on a sideways photo.
+        var direction = CGVector(dx: 1, dy: 0)
     }
 
     private static func recognizeText(in image: CGImage) -> [Fragment] {
@@ -80,13 +69,22 @@ enum OCRService {
         } catch {
             print("[OCR] Text recognition failed: \(error.localizedDescription)")
         }
+        let width = CGFloat(image.width), height = CGFloat(image.height)
         return (request.results ?? []).compactMap { found in
-            found.topCandidates(1).first.map { Fragment(text: $0.string, confidence: $0.confidence, box: found.boundingBox) }
+            found.topCandidates(1).first.map {
+                Fragment(text: $0.string, box: found.boundingBox, direction: CGVector(
+                    dx: (found.topRight.x - found.topLeft.x) * width, dy: (found.topRight.y - found.topLeft.y) * height
+                ))
+            }
         }
     }
 
-    private static func score(_ lines: [Fragment]) -> Float {
-        lines.reduce(0) { $0 + Float($1.text.count) * $1.confidence }
+    /// How to turn a photo so that its text runs left to right, or `nil` if it already does.
+    static func turnToUpright(_ fragments: [Fragment]) -> CGImagePropertyOrientation? {
+        let dx = fragments.reduce(0) { $0 + $1.direction.dx }
+        let dy = fragments.reduce(0) { $0 + $1.direction.dy }
+        if abs(dy) > abs(dx) { return dy > 0 ? .right : .left }
+        return dx < 0 ? .down : nil
     }
 
     private static func detectBarcode(in image: CGImage) -> (data: String, format: BarcodeFormat)? {
@@ -121,16 +119,15 @@ enum OCRService {
     }
 
     /// - Parameters:
-    ///   - lines: The text as it was found.
-    ///   - rows: The same text with neighbouring pieces joined.
+    ///   - rows: The text on the card, top to bottom.
+    ///   - monthFirst: How to read a date like 03/04/2031 when nothing else on the card settles it.
     static func fields(
-        from lines: [String], rows: [String]? = nil, barcode: (data: String, format: BarcodeFormat)? = nil, today: Date = Date()
+        from rows: [String], barcode: (data: String, format: BarcodeFormat)? = nil, today: Date = Date(),
+        monthFirst: Bool = Locale.current.region?.identifier == "US"
     ) -> ScannedFields {
-        let rows = rows ?? lines
         var fields = ScannedFields()
         fields.barcodeData = barcode?.data
         fields.barcodeFormat = barcode?.format
-        fields.holder = holderName(in: lines) ?? holderName(in: rows)
 
         let text = rows.joined(separator: "\n").uppercased()
         func mentions(_ words: String...) -> Bool { words.contains { text.contains($0) } }
@@ -139,9 +136,11 @@ enum OCRService {
             fields.type = .passport
         } else if mentions("DRIVER", "DRIVING", "LICENSE", "LICENCE", "IDENTITY", "IDENTIFICATION", "GUVOHNOMA") {
             fields.type = .id
-        } else if let number = paymentNumber(in: rows) {
+        } else if let found = paymentNumber(in: rows) {
             fields.type = .creditDebit
-            fields.number = number
+            fields.number = found.number
+            // The bank's name is above the number, the holder's below it
+            fields.holder = holderName(in: Array(rows[(found.lastRow + 1)...]))
         } else if mentions("GIFT") {
             fields.type = .giftCard
         } else if barcode != nil || mentions("REWARD", "LOYALTY", "BONUS") {
@@ -152,7 +151,8 @@ enum OCRService {
 
         if fields.type == .passport || fields.type == .id {
             fields.number = firstMatch(#"\b[A-Z]{1,2}\s?\d{6,9}\b"#, in: text)?.filter { !$0.isWhitespace }
-            let dates = fullDates(in: text)
+            fields.holder = holderName(in: rows)
+            let dates = fullDates(in: text, monthFirst: monthFirst)
             if let last = dates.last, last.date > today { fields.expiry = last.text }
             if fields.type == .id, let first = dates.first, first.date < today { fields.birthDate = first.text }
         } else {
@@ -162,32 +162,42 @@ enum OCRService {
         return fields
     }
 
-    /// A 13–19 digit number that passes the payment card checksum, even when it is split over several lines.
-    private static func paymentNumber(in lines: [String]) -> String? {
-        let numbers = lines.map(digitsCorrectingLookalikes)
-        for start in numbers.indices {
+    /// A 13–19 digit number that passes the payment card checksum, even when it is split over several rows.
+    private static func paymentNumber(in rows: [String]) -> (number: String, lastRow: Int)? {
+        // A row without digits gives one empty run, which ends a number
+        let runs = rows.enumerated().flatMap { row, text in
+            let found = digitRuns(in: text)
+            return (found.isEmpty ? [""] : found).map { (digits: $0, row: row) }
+        }
+        for start in runs.indices {
             var joined = ""
-            for part in numbers[start...].prefix(5) {
-                guard !part.isEmpty else { break }
-                joined += part
-                if (13...19).contains(joined.count), passesLuhn(joined) { return joined }
+            for run in runs[start...].prefix(5) {
+                guard !run.digits.isEmpty else { break }
+                joined += run.digits
+                if (13...19).contains(joined.count), passesLuhn(joined) { return (joined, run.row) }
             }
         }
         return nil
     }
 
-    /// The digits of a line that is a number, or "" for any other line. Embossed digits are often read as letters.
-    private static func digitsCorrectingLookalikes(_ line: String) -> String {
+    /// The numbers in a row, with the spaces and dashes inside them removed: "4532 0151 DEBIT 12" gives 45320151 and 12.
+    private static func digitRuns(in row: String) -> [String] {
+        // Embossed digits are often read as letters
         let lookalikes: [Character: Character] = ["O": "0", "o": "0", "D": "0", "I": "1", "l": "1", "S": "5", "B": "8"]
-        let characters = line.filter { !$0.isWhitespace && $0 != "-" }
-        let digitCount = characters.filter(\.isASCIIDigit).count
-        guard digitCount >= 3, digitCount * 4 >= characters.count * 3 else { return "" }
-        let corrected = characters.map { lookalikes[$0] ?? $0 }
-        return corrected.allSatisfy(\.isASCIIDigit) ? String(corrected) : ""
+        var runs = [""]
+        for word in row.split(whereSeparator: { $0.isWhitespace || $0 == "-" }) {
+            let corrected = word.map { lookalikes[$0] ?? $0 }
+            if word.filter(\.isASCIIDigit).count * 2 >= word.count, corrected.allSatisfy(\.isASCIIDigit) {
+                runs[runs.count - 1] += String(corrected)
+            } else {
+                runs.append("")
+            }
+        }
+        return runs.filter { !$0.isEmpty }
     }
 
-    private static func longestNumber(in lines: [String]) -> String? {
-        lines.map(digitsCorrectingLookalikes).filter { (8...19).contains($0.count) }.max { $0.count < $1.count }
+    private static func longestNumber(in rows: [String]) -> String? {
+        rows.flatMap(digitRuns).filter { (8...19).contains($0.count) }.max { $0.count < $1.count }
     }
 
     /// The latest MM/YY on the card, since some also print the date they became valid.
@@ -199,33 +209,56 @@ enum OCRService {
             .map { "\($0.month)/\($0.year)" }
     }
 
-    /// Day-month-year dates, earliest first.
-    private static func fullDates(in text: String) -> [(text: String, date: Date)] {
+    /// Full dates, earliest first, written day first as the form expects.
+    private static func fullDates(in text: String, monthFirst: Bool) -> [(text: String, date: Date)] {
+        let numeric = captures(#"(?<!\d)(\d{2})[./\- ](\d{2})[./\- ](\d{4})(?!\d)"#, in: text)
+        // One date that only works one way round settles it for the whole card
+        let hasMonthFirst = numeric.contains { Int($0[1]) ?? 0 > 12 }
+        let hasDayFirst = numeric.contains { Int($0[0]) ?? 0 > 12 }
+        let isMonthFirst = hasMonthFirst != hasDayFirst ? hasMonthFirst : monthFirst
+
+        let months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+        let named = captures(#"(?<!\d)(\d{2}) ?([A-Z]{3})[A-Z]*(?: ?/ ?[A-Z]+)? ?(\d{4})(?!\d)"#, in: text).compactMap { parts in
+            months.firstIndex(of: parts[1]).map { [parts[0], String(format: "%02d", $0 + 1), parts[2]] }
+        }
+        let iso = captures(#"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)"#, in: text).map { [$0[2], $0[1], $0[0]] }
+
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "dd/MM/yyyy"
         formatter.isLenient = false
-        return matches(#"(?<!\d)\d{2}[./\- ]\d{2}[./\- ]\d{4}(?!\d)"#, in: text)
-            .map { $0.replacingOccurrences(of: #"[.\- ]"#, with: "/", options: .regularExpression) }
+        return (numeric.map { isMonthFirst ? [$0[1], $0[0], $0[2]] : $0 } + named + iso)
+            .map { $0.joined(separator: "/") }
             .compactMap { text in formatter.date(from: text).map { (text, $0) } }
             .sorted { $0.date < $1.date }
     }
 
-    /// The last line that looks like a person's name: two or more capitalised words that aren't card wording.
-    private static func holderName(in lines: [String]) -> String? {
+    /// The last row that looks like a person's name: two to four capitalised words, besides any card wording.
+    private static func holderName(in rows: [String]) -> String? {
         let cardWords: Set<String> = [
             "VISA", "MASTERCARD", "AMERICAN", "EXPRESS", "DISCOVER", "MAESTRO", "UNIONPAY", "HUMO", "UZCARD",
-            "VALID", "THRU", "FROM", "GOOD", "EXPIRES", "EXPIRY", "END", "MONTH", "YEAR", "UNTIL",
+            "VALID", "THRU", "FROM", "GOOD", "EXP", "EXPIRES", "EXPIRY", "END", "MONTH", "YEAR", "UNTIL",
             "DEBIT", "CREDIT", "CARD", "BANK", "PLATINUM", "GOLD", "SIGNATURE", "INFINITE", "BUSINESS", "WORLD", "ELITE",
             "MEMBER", "SINCE", "REWARDS", "CLUB", "GIFT", "LOYALTY", "DRIVER", "DRIVING", "LICENSE", "LICENCE",
-            "IDENTITY", "PASSPORT", "REPUBLIC", "STATES", "UNITED", "KINGDOM", "NATIONAL", "DATE", "BIRTH", "NAME", "OF", "THE"
+            "IDENTITY", "PASSPORT", "REPUBLIC", "STATES", "UNITED", "KINGDOM", "NATIONAL", "DATE", "BIRTH", "NAME", "NAMES",
+            "SURNAME", "GIVEN", "AUTHORIZED", "CUSTOMER", "SERVICE", "ELECTRONIC", "USE", "ONLY", "OF", "THE"
         ]
-        return lines.reversed().map { $0.trimmingCharacters(in: .whitespaces) }.first { line in
-            guard line.range(of: #"^[A-Z][A-Z'.\-]*( [A-Z][A-Z'.\-]*){1,3}$"#, options: .regularExpression) != nil else {
-                return false
+        for row in rows.reversed() {
+            let words = row.split(separator: " ").map(String.init)
+                .filter { !$0.contains(where: \.isNumber) && !cardWords.contains($0.uppercased()) }
+            let areNames = words.allSatisfy { $0.range(of: #"^\p{Lu}[\p{L}'’.\-]*$"#, options: .regularExpression) != nil }
+            if areNames, (2...4).contains(words.count), words.contains(where: { $0.count > 2 }) {
+                return words.joined(separator: " ")
             }
-            let words = line.split(separator: " ").map(String.init)
-            return words.contains { $0.count > 2 } && cardWords.isDisjoint(with: words)
+        }
+        return nil
+    }
+
+    /// The text of each group, for every match.
+    private static func captures(_ pattern: String, in text: String) -> [[String]] {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).map { match in
+            (1..<match.numberOfRanges).map { Range(match.range(at: $0), in: text).map { String(text[$0]) } ?? "" }
         }
     }
 

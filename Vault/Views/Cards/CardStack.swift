@@ -9,15 +9,23 @@ struct CardStackLayout: Layout {
     /// The card being dragged and its distance from the top.
     var dragged: (index: Int, y: CGFloat)?
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    /// The measured heights, so that placing the cards doesn't measure them all again.
+    struct Cache {
+        var width: CGFloat = -1
+        var heights: [CGFloat] = []
+    }
+
+    func makeCache(subviews: Subviews) -> Cache { Cache() }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
         let width = proposal.width ?? 340
-        let heights = self.heights(subviews, width: width)
+        let heights = self.heights(subviews, width: width, cache: &cache)
         guard let last = heights.indices.last else { return CGSize(width: width, height: 0) }
         return CGSize(width: width, height: offset(of: last, heights: heights) + heights[last])
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let heights = self.heights(subviews, width: bounds.width)
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        let heights = self.heights(subviews, width: bounds.width, cache: &cache)
         for index in subviews.indices {
             let y = dragged?.index == index ? dragged!.y : offset(of: index, heights: heights)
             subviews[index].place(
@@ -27,8 +35,12 @@ struct CardStackLayout: Layout {
         }
     }
 
-    private func heights(_ subviews: Subviews, width: CGFloat) -> [CGFloat] {
-        subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+    private func heights(_ subviews: Subviews, width: CGFloat, cache: inout Cache) -> [CGFloat] {
+        if cache.width != width || cache.heights.count != subviews.count {
+            cache.width = width
+            cache.heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+        }
+        return cache.heights
     }
 
     private func offset(of index: Int, heights: [CGFloat]) -> CGFloat {

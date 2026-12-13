@@ -13,6 +13,7 @@ struct CardDetailView: View {
     @State private var showDeleteConfirmation: Bool = false
     @State private var showBarcodeDisplay: Bool = false
     @State private var copiedLabel: String?
+    @State private var isCardRevealed: Bool = false
     @State private var revealedLabels: Set<String> = []
     @State private var lockManager = LockManager.shared
 
@@ -25,9 +26,9 @@ struct CardDetailView: View {
                 ScrollView {
                     VStack(spacing: 24) {
                         FlipCardView(isShowingBack: $isShowingBack) {
-                            CardRowView(card: card)
+                            CardRowView(card: card, isRevealed: isCardRevealed)
                         } back: {
-                            CardBackView(card: card, isSensitive: lockManager.isSensitiveModeEnabled)
+                            CardBackView(card: card, isSensitive: lockManager.isSensitiveModeEnabled && !isCardRevealed)
                         }
                         .frame(maxWidth: 420)
                         .padding(.horizontal, 20)
@@ -44,8 +45,17 @@ struct CardDetailView: View {
                                 }
                             }
 
-                            quickActionButton(icon: "arrow.trianglehead.2.clockwise.rotate.90", label: "Flip") {
+                            quickActionButton(icon: "arrow.triangle.2.circlepath", label: "Flip") {
                                 isShowingBack.toggle()
+                            }
+
+                            if lockManager.isSensitiveModeEnabled {
+                                quickActionButton(
+                                    icon: isCardRevealed ? "eye.slash" : "eye", label: isCardRevealed ? "Hide" : "Show"
+                                ) {
+                                    withAnimation { isCardRevealed.toggle() }
+                                    revealedLabels = []
+                                }
                             }
 
                             quickActionButton(icon: "square.and.pencil", label: "Edit") {
@@ -146,7 +156,8 @@ struct CardDetailView: View {
     @ViewBuilder
     private func detailRow(_ label: String, _ value: String?, copies: String? = nil, isPrivate: Bool = false) -> some View {
         if let value, !value.isEmpty {
-            let isHidden = isPrivate && lockManager.isSensitiveModeEnabled && !revealedLabels.contains(label)
+            let canHide = isPrivate && lockManager.isSensitiveModeEnabled && !isCardRevealed
+            let isHidden = canHide && !revealedLabels.contains(label)
             let isCopied = copiedLabel == label
 
             HStack(spacing: 0) {
@@ -174,7 +185,7 @@ struct CardDetailView: View {
                 .accessibilityLabel(isHidden ? "\(label), hidden" : "\(label), \(value)")
                 .accessibilityHint("Copies it")
 
-                if isPrivate && lockManager.isSensitiveModeEnabled {
+                if canHide {
                     Button {
                         withAnimation { revealedLabels.formSymmetricDifference([label]) }
                     } label: {

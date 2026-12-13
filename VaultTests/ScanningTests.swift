@@ -6,7 +6,7 @@ final class ScannedFieldsTests: XCTestCase {
     private let today = Date(timeIntervalSince1970: 1_790_000_000) // September 2026
 
     private func fields(_ lines: String...) -> ScannedFields {
-        OCRService.fields(from: lines, today: today)
+        OCRService.fields(from: lines, today: today, monthFirst: false)
     }
 
     func testPaymentCard() {
@@ -51,6 +51,29 @@ final class ScannedFieldsTests: XCTestCase {
         XCTAssertNil(fields("15/04/1992").expiry)
     }
 
+    func testOtherTextBesideTheNumberIsIgnored() {
+        XCTAssertEqual(fields("4532 0151 1283 0366 DEBIT").number, "4532015112830366")
+        XCTAssertEqual(fields("CARD NO 4532 0151 1283 0366 09/29").number, "4532015112830366")
+    }
+
+    func testBankIsNotTakenForTheHolder() {
+        XCTAssertNil(fields("WELLS FARGO", "4532 0151 1283 0366", "VALID THRU 09/29").holder)
+        XCTAssertEqual(fields("CHASE SAPPHIRE", "4532 0151 1283 0366", "ALEX MORGAN VISA").holder, "ALEX MORGAN")
+    }
+
+    func testMixedCaseAndAccentedNames() {
+        XCTAssertEqual(fields("4532 0151 1283 0366", "Alex O'Neil").holder, "Alex O'Neil")
+        XCTAssertEqual(fields("4532 0151 1283 0366", "JOSÉ GARCÍA").holder, "JOSÉ GARCÍA")
+    }
+
+    func testDateOrderIsWorkedOutFromTheCard() {
+        let american = fields("DRIVER LICENSE", "DOB 04/15/1992", "EXP 06/05/2031")
+        XCTAssertEqual(american.birthDate, "15/04/1992")
+        XCTAssertEqual(american.expiry, "05/06/2031")
+        XCTAssertEqual(fields("PASSPORT", "20 JUN / JUIN 2031").expiry, "20/06/2031")
+        XCTAssertEqual(fields("IDENTITY CARD", "2031-06-20").expiry, "20/06/2031")
+    }
+
     func testCardWordingIsNotAName() {
         XCTAssertNil(fields("WORLD ELITE", "GOOD THRU", "AMERICAN EXPRESS", "DEBIT").holder)
     }
@@ -73,6 +96,14 @@ final class CardDraftTests: XCTestCase {
         draft.fill(from: ScannedFields(number: "4532015112830366", holder: "SCANNED NAME"))
         XCTAssertEqual(draft.holder, "Typed Name")
         XCTAssertEqual(draft.number, "4532 0151 1283 0366")
+    }
+
+    func testScanKeepsATypeTheUserChose() {
+        var draft = CardDraft()
+        draft.type = .membership
+        draft.fill(from: ScannedFields(type: .loyalty, barcodeData: "123", barcodeFormat: .code128))
+        XCTAssertEqual(draft.type, .membership)
+        XCTAssertEqual(draft.barcodeData, "123")
     }
 
     func testEditingWithoutChangesIsNotAChange() {
@@ -119,9 +150,8 @@ final class CardPhotoTests: XCTestCase {
         XCTAssertNil(CardPhoto.croppedToCard(photo(CGSize(width: 1586, height: 1000)) { _ in }))
     }
 
-    /// The whole path from a picked photo to filled-in fields.
-    func testPhotoIsRead() async throws {
-        let image = photo(CGSize(width: 1586, height: 1000)) { context in
+    private func cardImage() -> CGImage {
+        photo(CGSize(width: 1586, height: 1000)) { context in
             UIColor(red: 0.1, green: 0.1, blue: 0.4, alpha: 1).setFill()
             context.fill(CGRect(x: 0, y: 0, width: 1586, height: 1000))
             for (text, y, size) in [("4532 0151 1283 0366", 480.0, 110.0), ("09/29", 680, 60), ("ALEX MORGAN", 820, 70)] {
@@ -130,7 +160,29 @@ final class CardPhotoTests: XCTestCase {
                 ])
             }
         }
-        let processed = await OCRService.process(image, findsCard: true, readsText: true)
+    }
+
+    func testSidewaysAndUpsideDownCardsAreTurnedUpright() async throws {
+        for orientation in [CGImagePropertyOrientation.left, .right, .down] {
+            let turned = try XCTUnwrap(CardPhoto.rotated(cardImage(), orientation))
+            for readsText in [true, false] {
+                let processed = await OCRService.process(turned, findsCard: false, readsText: readsText)
+                let result = try XCTUnwrap(processed)
+                let stored = try XCTUnwrap(CardPhoto.downsampled(result.photo))
+                XCTAssertGreaterThan(stored.width, stored.height)
+                XCTAssertEqual(result.fields.number, readsText ? "4532015112830366" : nil, "\(orientation.rawValue)")
+
+                // Upright for certain: reading the stored photo again finds nothing to turn
+                let again = await OCRService.process(stored, findsCard: false, readsText: true)
+                XCTAssertEqual(again.flatMap { CardPhoto.downsampled($0.photo) }?.width, stored.width)
+                XCTAssertEqual(again?.fields.holder, "ALEX MORGAN")
+            }
+        }
+    }
+
+    /// The whole path from a picked photo to filled-in fields.
+    func testPhotoIsRead() async throws {
+        let processed = await OCRService.process(cardImage(), findsCard: true, readsText: true)
         let result = try XCTUnwrap(processed)
         XCTAssertNil(result.uncropped)
         XCTAssertEqual(result.fields.number, "4532015112830366")
@@ -158,6 +210,7 @@ final class BarcodeTests: XCTestCase {
     func testEveryFormatDraws() {
         for format in BarcodeFormat.allCases {
             XCTAssertNotNil(BarcodeGenerator.generate(from: "4003994155486", format: format), format.rawValue)
+            XCTAssertTrue(BarcodeGenerator.canGenerate(from: "4003994155486", format: format), format.rawValue)
         }
     }
 }

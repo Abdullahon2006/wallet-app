@@ -39,6 +39,9 @@ struct LockScreenView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             promptOnce()
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            hasPrompted = false
+        }
     }
 
     /// Asks for Face ID once the app is on screen. The screen appears while still in the background,
@@ -246,6 +249,12 @@ struct LockScreenView: View {
                 animateUnlock = true
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                // Not if the phone was put away in the meantime
+                guard UIApplication.shared.applicationState == .active else {
+                    passcodeInput = ""
+                    animateUnlock = false
+                    return
+                }
                 lockManager.unlock()
             }
         } else {
