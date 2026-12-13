@@ -45,14 +45,14 @@ struct ManualEntryView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 Text("LIVE PREVIEW")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.caption2.weight(.bold))
                                     .foregroundStyle(.white.opacity(0.5))
                                     .tracking(1.2)
 
                                 Spacer()
 
                                 Text(config.badgeText)
-                                    .font(.system(size: 9, weight: .heavy))
+                                    .font(.caption2.weight(.heavy))
                                     .foregroundStyle(.white.opacity(0.7))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
@@ -228,7 +228,7 @@ struct ManualEntryView: View {
     private func fieldSection(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(.white.opacity(0.6))
 
             VStack(spacing: 12) {
@@ -242,10 +242,11 @@ struct ManualEntryView: View {
     private func formField(_ label: String, text: Binding<String>, placeholder: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(label)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(.white.opacity(0.55))
 
             TextField(placeholder, text: text)
+                .accessibilityLabel(label)
                 .foregroundStyle(.white)
                 .padding(11)
                 .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
@@ -320,8 +321,7 @@ struct ManualEntryView: View {
 
     private func save() {
         let trimmedNumber = cardNumber.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let effectiveName = trimmedName.isEmpty ? config.displayNamePlaceholder.replacingOccurrences(of: "e.g. ", with: "") : trimmedName
+        let effectiveName = CardTypeConfig.resolvedName(displayName, for: cardType)
 
         if let card = existingCard {
             // Update existing

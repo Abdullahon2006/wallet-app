@@ -6,9 +6,8 @@ struct PasscodeSetupView: View {
 
     @State private var step: SetupStep = .enter
     @State private var firstEntry: String = ""
-    @State private var secondEntry: String = ""
     @State private var currentInput: String = ""
-    @State private var showError: Bool = false
+    @State private var errorMessage: String?
 
     let isChanging: Bool
     var onComplete: (() -> Void)?
@@ -47,12 +46,15 @@ struct PasscodeSetupView: View {
                                 .animation(.spring(response: 0.2), value: currentInput.count)
                         }
                     }
-                    .modifier(ShakeEffect(shakes: showError ? 3 : 0))
-                    .animation(.easeInOut(duration: 0.4), value: showError)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(currentInput.count) of 6 digits entered")
+                    .modifier(ShakeEffect(shakes: errorMessage != nil ? 3 : 0))
+                    .animation(.easeInOut(duration: 0.4), value: errorMessage)
 
-                    if showError {
-                        Text("Passcodes don't match. Try again.")
+                    if let errorMessage {
+                        Text(errorMessage)
                             .font(.caption)
+                            .multilineTextAlignment(.center)
                             .foregroundStyle(.red.opacity(0.9))
                     }
 
@@ -75,6 +77,7 @@ struct PasscodeSetupView: View {
                                     .foregroundStyle(.white)
                             }
                         }
+                        .accessibilityLabel("Delete")
                     }
 
                     Spacer()
@@ -110,7 +113,7 @@ struct PasscodeSetupView: View {
     private func appendDigit(_ digit: String) {
         guard currentInput.count < 6 else { return }
         currentInput += digit
-        showError = false
+        errorMessage = nil
 
         if currentInput.count == 6 {
             handleComplete()
@@ -128,18 +131,24 @@ struct PasscodeSetupView: View {
 
         case .confirm:
             if currentInput == firstEntry {
-                KeychainManager.shared.setPasscode(firstEntry)
+                guard KeychainManager.shared.setPasscode(firstEntry) else {
+                    restart(message: "The passcode couldn't be saved. Make sure your device has its own passcode set, then try again.")
+                    return
+                }
                 onComplete?()
                 dismiss()
             } else {
-                withAnimation {
-                    showError = true
-                }
-                currentInput = ""
-                secondEntry = ""
-                step = .enter
-                firstEntry = ""
+                restart(message: "Passcodes don't match. Try again.")
             }
         }
+    }
+
+    private func restart(message: String) {
+        withAnimation {
+            errorMessage = message
+        }
+        currentInput = ""
+        firstEntry = ""
+        step = .enter
     }
 }

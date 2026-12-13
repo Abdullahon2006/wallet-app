@@ -65,8 +65,8 @@ struct CardDetailView: View {
                         VStack(spacing: 0) {
                             detailRow(label: "Type", value: card.cardType.displayName, icon: card.iconName)
 
-                            if let number = card.cardNumber, !number.isEmpty {
-                                detailRow(label: config.numberLabel, value: formatCardNumber(number), isSensitive: true)
+                            if let number = card.formattedNumber, !number.isEmpty {
+                                detailRow(label: config.numberLabel, value: number, isSensitive: true)
                             }
 
                             if let name = card.cardholderName, !name.isEmpty {
@@ -197,16 +197,5 @@ struct CardDetailView: View {
                     .padding(.leading, 16)
             }
         }
-    }
-
-    private func formatCardNumber(_ number: String) -> String {
-        var formatted = ""
-        for (index, char) in number.enumerated() {
-            if index > 0 && index % 4 == 0 {
-                formatted += " "
-            }
-            formatted.append(char)
-        }
-        return formatted
     }
 }

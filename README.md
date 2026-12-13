@@ -19,14 +19,14 @@ A local-only digital card wallet for iOS. Store credit cards, loyalty cards, IDs
 ## Requirements
 
 - iOS 17.0+
-- Xcode 15.0+
-- Swift 5.9+
+- Xcode 16.0+
+- Swift 6.0+
 
 ## Building
 
 ```bash
 # Clone the repo
-git clone <repo-url> vault
+git clone https://github.com/Abdullahon2006/wallet-app.git vault
 cd vault
 
 # Generate Xcode project (requires xcodegen: brew install xcodegen)
@@ -37,6 +37,15 @@ open Vault.xcodeproj
 
 # Or build from command line
 xcodebuild build \
+  -project Vault.xcodeproj \
+  -scheme Vault \
+  -destination 'platform=iOS Simulator,name=iPhone 16'
+```
+
+### Running the tests
+
+```bash
+xcodebuild test \
   -project Vault.xcodeproj \
   -scheme Vault \
   -destination 'platform=iOS Simulator,name=iPhone 16'

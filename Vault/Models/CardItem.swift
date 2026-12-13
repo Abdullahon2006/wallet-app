@@ -62,6 +62,11 @@ final class CardItem {
         return "•••• \(last4)"
     }
 
+    /// The card number as shown on the detail screen.
+    var formattedNumber: String? {
+        cardNumber.map { CardTypeConfig.formatNumber($0, for: cardType) }
+    }
+
     // MARK: - Init
 
     init(

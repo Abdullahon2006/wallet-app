@@ -17,9 +17,27 @@ final class LockManager {
     private var lastActiveDate: Date = Date()
 
     static let shared = LockManager()
-    private init() {
-        let hasSecurity = KeychainManager.shared.hasPasscode || BiometricAuthManager.shared.isBiometricAvailable
-        self.isLocked = hasSecurity
+    private let hasPasscode: () -> Bool
+    private let isBiometricAvailable: () -> Bool
+    private let defaults: UserDefaults
+
+    init(
+        hasPasscode: @escaping () -> Bool = { KeychainManager.shared.hasPasscode },
+        isBiometricAvailable: @escaping () -> Bool = { BiometricAuthManager.shared.isBiometricAvailable },
+        defaults: UserDefaults = .standard
+    ) {
+        self.hasPasscode = hasPasscode
+        self.isBiometricAvailable = isBiometricAvailable
+        self.defaults = defaults
+        self.isLocked = hasPasscode() || isBiometricAvailable()
+    }
+
+    /// Whether the lock screen should offer Face ID / Touch ID.
+    /// The setting is ignored without a passcode, since biometrics are then the only way in.
+    var isBiometricUnlockEnabled: Bool {
+        guard isBiometricAvailable() else { return false }
+        let isSwitchedOn = defaults.object(forKey: "useBiometrics") as? Bool ?? true
+        return isSwitchedOn || !hasPasscode()
     }
 
     // MARK: - Auto-lock intervals
@@ -64,7 +82,9 @@ final class LockManager {
 
     // MARK: - Lock / Unlock
 
+    /// Locks the app, unless nothing is set up that could unlock it again.
     func lock() {
+        guard hasPasscode() || isBiometricAvailable() else { return }
         isLocked = true
         isShowingPasscodeEntry = false
     }
@@ -82,7 +102,7 @@ final class LockManager {
             if success {
                 unlock()
             } else {
-                isShowingPasscodeEntry = true
+                isShowingPasscodeEntry = hasPasscode()
             }
         }
     }

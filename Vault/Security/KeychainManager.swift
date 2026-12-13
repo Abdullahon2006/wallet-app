@@ -6,7 +6,11 @@ import CryptoKit
 /// Stores the database encryption key and passcode hash — never raw secrets.
 final class KeychainManager: @unchecked Sendable {
     static let shared = KeychainManager()
-    private init() {}
+    private let addItem: (CFDictionary) -> OSStatus
+
+    init(addItem: @escaping (CFDictionary) -> OSStatus = { SecItemAdd($0, nil) }) {
+        self.addItem = addItem
+    }
 
     // MARK: - Keychain keys
     private let encryptionKeyAccount = "com.vault.encryption-key"
@@ -40,11 +44,16 @@ final class KeychainManager: @unchecked Sendable {
     }
 
     /// Stores a passcode as a salted PBKDF2-SHA256 hash. Never stores the raw passcode.
-    func setPasscode(_ passcode: String) {
+    /// - Returns: `false` if the Keychain refused it, e.g. because the device has no passcode.
+    func setPasscode(_ passcode: String) -> Bool {
         let salt = generateSalt()
         let hash = deriveKey(from: passcode, salt: salt)
-        saveData(salt, account: passcodeSaltAccount)
-        saveData(hash, account: passcodeHashAccount)
+        guard saveData(salt, account: passcodeSaltAccount),
+              saveData(hash, account: passcodeHashAccount) else {
+            removePasscode()
+            return false
+        }
+        return true
     }
 
     /// Verifies a passcode against the stored hash.
@@ -89,7 +98,8 @@ final class KeychainManager: @unchecked Sendable {
 
     // MARK: - Low-level Keychain CRUD
 
-    private func saveData(_ data: Data, account: String) {
+    @discardableResult
+    private func saveData(_ data: Data, account: String) -> Bool {
         // Delete any existing item first
         deleteData(account: account)
 
@@ -100,11 +110,12 @@ final class KeychainManager: @unchecked Sendable {
             kSecValueData as String:            data,
             kSecAttrAccessible as String:       kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly
         ]
-        let status = SecItemAdd(query as CFDictionary, nil)
+        let status = addItem(query as CFDictionary)
         guard status == errSecSuccess else {
             print("[KeychainManager] Save failed for \(account): \(status)")
-            return
+            return false
         }
+        return true
     }
 
     private func readData(account: String) -> Data? {

@@ -4,6 +4,8 @@ import SwiftUI
 struct ContentView: View {
     @State private var lockManager = LockManager.shared
     @State private var selectedTab: Tab = .cards
+    @State private var openedBackup: BackupFile?
+    @State private var showOpenError = false
 
     enum Tab: String, CaseIterable {
         case cards = "Cards"
@@ -50,5 +52,30 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: lockManager.isLocked)
         .preferredColorScheme(.dark)
+        .onOpenURL { url in
+            do {
+                openedBackup = try BackupFile(contentsOf: url)
+            } catch {
+                showOpenError = true
+            }
+        }
+        .sheet(isPresented: isShowingOpenedBackup) {
+            ImportView(file: openedBackup)
+        }
+        .alert("Couldn't Open Backup", isPresented: $showOpenError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The file could not be read.")
+        }
+    }
+
+    /// An opened backup waits behind the lock screen until the app is unlocked.
+    private var isShowingOpenedBackup: Binding<Bool> {
+        Binding(
+            get: { openedBackup != nil && !lockManager.isLocked },
+            set: { isPresented in
+                if !isPresented && !lockManager.isLocked { openedBackup = nil }
+            }
+        )
     }
 }

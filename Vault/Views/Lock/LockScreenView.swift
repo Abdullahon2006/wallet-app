@@ -51,7 +51,7 @@ struct LockScreenView: View {
 
                 VStack(spacing: 8) {
                     Text("Vault")
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
                         .foregroundStyle(.white)
 
                     Text("Your cards, secured locally")
@@ -79,7 +79,7 @@ struct LockScreenView: View {
 
     private var biometricPromptView: some View {
         VStack(spacing: 20) {
-            if biometricManager.isBiometricAvailable {
+            if lockManager.isBiometricUnlockEnabled {
                 Button {
                     attemptBiometric()
                 } label: {
@@ -130,6 +130,8 @@ struct LockScreenView: View {
                         .animation(.spring(response: 0.2), value: passcodeInput.count)
                 }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(passcodeInput.count) of 6 digits entered")
             .modifier(ShakeEffect(shakes: showError ? 3 : 0))
             .animation(.easeInOut(duration: 0.4), value: showError)
 
@@ -146,21 +148,23 @@ struct LockScreenView: View {
                     numberButton(String(digit))
                 }
                 // Bottom row
-                numberButton("", systemImage: "delete.left.fill", action: {
+                numberButton("", systemImage: "delete.left.fill", label: "Delete", action: {
                     if !passcodeInput.isEmpty { passcodeInput.removeLast() }
                 })
                 numberButton("0")
-                numberButton("", systemImage: biometricManager.biometricIcon, action: {
-                    withAnimation { lockManager.isShowingPasscodeEntry = false }
-                    attemptBiometric()
-                })
+                if lockManager.isBiometricUnlockEnabled {
+                    numberButton("", systemImage: biometricManager.biometricIcon, label: "Use \(biometricManager.biometricName)", action: {
+                        withAnimation { lockManager.isShowingPasscodeEntry = false }
+                        attemptBiometric()
+                    })
+                }
             }
             .padding(.top, 8)
         }
         .transition(.opacity.combined(with: .move(edge: .bottom)))
     }
 
-    private func numberButton(_ digit: String, systemImage: String? = nil, action: (() -> Void)? = nil) -> some View {
+    private func numberButton(_ digit: String, systemImage: String? = nil, label: String? = nil, action: (() -> Void)? = nil) -> some View {
         Button {
             if let action = action {
                 action()
@@ -184,6 +188,7 @@ struct LockScreenView: View {
                 }
             }
         }
+        .accessibilityLabel(label ?? digit)
     }
 
     // MARK: - Actions
@@ -217,7 +222,7 @@ struct LockScreenView: View {
     }
 
     private func attemptBiometric() {
-        guard biometricManager.isBiometricAvailable else {
+        guard lockManager.isBiometricUnlockEnabled else {
             lockManager.isShowingPasscodeEntry = true
             return
         }

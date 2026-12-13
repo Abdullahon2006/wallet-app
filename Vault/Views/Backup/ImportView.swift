@@ -8,13 +8,17 @@ struct ImportView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showFilePicker: Bool = false
-    @State private var selectedFileData: Data?
-    @State private var selectedFileName: String?
+    @State private var selectedFile: BackupFile?
     @State private var passphrase: String = ""
     @State private var isImporting: Bool = false
     @State private var errorMessage: String?
     @State private var importSummary: BackupService.ImportSummary?
     @State private var showSuccess: Bool = false
+
+    /// - Parameter file: A backup opened from another app, already selected for import.
+    init(file: BackupFile? = nil) {
+        _selectedFile = State(initialValue: file)
+    }
 
     var body: some View {
         NavigationStack {
@@ -26,33 +30,31 @@ struct ImportView: View {
                     VStack(spacing: 24) {
                         // File selection
                         VStack(spacing: 16) {
-                            if let fileName = selectedFileName {
+                            if let file = selectedFile {
                                 HStack(spacing: 12) {
                                     Image(systemName: "doc.fill")
                                         .font(.title2)
                                         .foregroundStyle(Color(hex: "#4F46E5")!)
 
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(fileName)
+                                        Text(file.name)
                                             .font(.subheadline.weight(.medium))
                                             .foregroundStyle(.white)
 
-                                        if let data = selectedFileData {
-                                            Text(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))
-                                                .font(.caption)
-                                                .foregroundStyle(.white.opacity(0.5))
-                                        }
+                                        Text(ByteCountFormatter.string(fromByteCount: Int64(file.data.count), countStyle: .file))
+                                            .font(.caption)
+                                            .foregroundStyle(.white.opacity(0.5))
                                     }
 
                                     Spacer()
 
                                     Button {
-                                        selectedFileData = nil
-                                        selectedFileName = nil
+                                        selectedFile = nil
                                     } label: {
                                         Image(systemName: "xmark.circle.fill")
                                             .foregroundStyle(.white.opacity(0.4))
                                     }
+                                    .accessibilityLabel("Remove selected file")
                                 }
                                 .padding(16)
                                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
@@ -85,7 +87,7 @@ struct ImportView: View {
                         }
 
                         // Passphrase
-                        if selectedFileData != nil {
+                        if selectedFile != nil {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("Backup Passphrase")
                                     .font(.subheadline.weight(.semibold))
@@ -112,7 +114,7 @@ struct ImportView: View {
                         }
 
                         // Import button
-                        if selectedFileData != nil {
+                        if selectedFile != nil {
                             Button {
                                 performImport()
                             } label: {
@@ -165,25 +167,27 @@ struct ImportView: View {
                 Button("Done") { dismiss() }
             } message: {
                 if let summary = importSummary {
-                    Text("Imported \(summary.cardsImported) cards and \(summary.categoriesImported) categories from backup created on \(summary.exportedAt.formatted(date: .abbreviated, time: .omitted)).")
+                    Text("Imported \(summary.cardsImported) cards and \(summary.categoriesImported) categories from backup created on \(summary.exportedAt.formatted(date: .abbreviated, time: .omitted)).\(skippedNote(summary.cardsSkipped))")
                 }
             }
         }
     }
 
+    private func skippedNote(_ count: Int) -> String {
+        count == 0 ? "" : " \(count) already up to date."
+    }
+
     private var canImport: Bool {
-        selectedFileData != nil && !passphrase.isEmpty && !isImporting
+        selectedFile != nil && !passphrase.isEmpty && !isImporting
     }
 
     private func handleFileSelection(_ result: Result<[URL], Error>) {
         switch result {
         case .success(let urls):
             guard let url = urls.first else { return }
-            guard url.startAccessingSecurityScopedResource() else { return }
-            defer { url.stopAccessingSecurityScopedResource() }
             do {
-                selectedFileData = try Data(contentsOf: url)
-                selectedFileName = url.lastPathComponent
+                selectedFile = try BackupFile(contentsOf: url)
+                errorMessage = nil
             } catch {
                 errorMessage = "Could not read the selected file."
             }
@@ -194,7 +198,7 @@ struct ImportView: View {
     }
 
     private func performImport() {
-        guard let data = selectedFileData else { return }
+        guard let data = selectedFile?.data else { return }
         isImporting = true
         errorMessage = nil
 

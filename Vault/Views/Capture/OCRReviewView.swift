@@ -151,6 +151,7 @@ struct OCRReviewView: View {
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.4))
             TextField(placeholder, text: text)
+                .accessibilityLabel(label)
                 .foregroundStyle(.white)
                 .padding(10)
                 .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
