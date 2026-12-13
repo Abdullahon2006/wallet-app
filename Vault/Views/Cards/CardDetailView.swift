@@ -5,6 +5,7 @@ import SwiftData
 struct CardDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Bindable var card: CardItem
 
     @State private var isShowingBack: Bool = false
@@ -153,6 +154,8 @@ struct CardDetailView: View {
                 Text(label)
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
@@ -161,14 +164,18 @@ struct CardDetailView: View {
     }
 
     private func detailRow(label: String, value: String, icon: String? = nil, isSensitive: Bool = false, isLast: Bool = false) -> some View {
-        VStack(spacing: 0) {
-            HStack {
+        // At the largest text sizes the label goes above the value, since they don't fit side by side.
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+
+        return VStack(spacing: 0) {
+            layout {
                 Text(label)
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.5))
-                    .frame(width: 90, alignment: .leading)
+                    .frame(width: isStacked ? nil : 90, alignment: .leading)
 
-                if let icon = icon {
+                if let icon = icon, !isStacked {
                     Image(systemName: icon)
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.5))
@@ -185,9 +192,8 @@ struct CardDetailView: View {
                         .font(.subheadline)
                         .foregroundStyle(.white)
                 }
-
-                Spacer()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
 
