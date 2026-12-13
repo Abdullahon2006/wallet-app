@@ -4,16 +4,30 @@ import SwiftUI
 struct PasscodeSetupView: View {
     @Environment(\.dismiss) private var dismiss
 
-    @State private var step: SetupStep = .enter
+    @State private var step: SetupStep
     @State private var firstEntry: String = ""
     @State private var currentInput: String = ""
     @State private var errorMessage: String?
 
-    let isChanging: Bool
-    var onComplete: (() -> Void)?
+    private let throttle = PasscodeThrottle()
+    private let onComplete: (() -> Void)?
+
+    /// - Parameter isChanging: Asks for the current passcode first.
+    init(isChanging: Bool, onComplete: (() -> Void)? = nil) {
+        _step = State(initialValue: isChanging ? .current : .enter)
+        self.onComplete = onComplete
+    }
 
     enum SetupStep {
-        case enter, confirm
+        case current, enter, confirm
+
+        var title: String {
+            switch self {
+            case .current: return "Enter Current Passcode"
+            case .enter:   return "Enter New Passcode"
+            case .confirm: return "Confirm Passcode"
+            }
+        }
     }
 
     var body: some View {
@@ -27,11 +41,11 @@ struct PasscodeSetupView: View {
 
                     // Title
                     VStack(spacing: 8) {
-                        Text(step == .enter ? "Enter New Passcode" : "Confirm Passcode")
+                        Text(step.title)
                             .font(.title2.weight(.semibold))
                             .foregroundStyle(.white)
 
-                        Text("Choose a 6-digit passcode")
+                        Text(step == .current ? "This confirms it's you" : "Choose a 6-digit passcode")
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.6))
                     }
@@ -122,6 +136,9 @@ struct PasscodeSetupView: View {
 
     private func handleComplete() {
         switch step {
+        case .current:
+            verifyCurrentPasscode()
+
         case .enter:
             firstEntry = currentInput
             currentInput = ""
@@ -141,6 +158,31 @@ struct PasscodeSetupView: View {
                 restart(message: "Passcodes don't match. Try again.")
             }
         }
+    }
+
+    private func verifyCurrentPasscode() {
+        let entry = currentInput
+        currentInput = ""
+        if let lockedUntil = throttle.lockedUntil {
+            showWait(until: lockedUntil)
+        } else if KeychainManager.shared.verifyPasscode(entry) {
+            throttle.recordSuccess()
+            withAnimation(.spring(response: 0.3)) {
+                step = .enter
+            }
+        } else {
+            throttle.recordFailure()
+            if let lockedUntil = throttle.lockedUntil {
+                showWait(until: lockedUntil)
+            } else {
+                withAnimation { errorMessage = "Incorrect passcode" }
+            }
+        }
+    }
+
+    private func showWait(until date: Date) {
+        let time = date.formatted(date: .omitted, time: .standard)
+        withAnimation { errorMessage = "Too many attempts. Try again after \(time)." }
     }
 
     private func restart(message: String) {

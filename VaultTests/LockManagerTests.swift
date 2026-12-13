@@ -48,4 +48,12 @@ final class LockManagerTests: XCTestCase {
         defaults.set(false, forKey: "useBiometrics")
         XCTAssertTrue(makeManager(passcode: false, biometrics: true).isBiometricUnlockEnabled)
     }
+
+    func testSavedSettingsAreAppliedAtLaunch() {
+        defaults.set(true, forKey: "sensitiveMode")
+        defaults.set(300.0, forKey: "autoLockInterval")
+        let manager = makeManager(passcode: true, biometrics: false)
+        XCTAssertTrue(manager.isSensitiveModeEnabled)
+        XCTAssertEqual(manager.autoLockInterval, 300)
+    }
 }

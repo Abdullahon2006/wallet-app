@@ -55,13 +55,6 @@ final class CardItem {
         Color(hex: colorHex) ?? .gray
     }
 
-    /// Returns a masked card number for display (e.g., •••• 4242).
-    var maskedNumber: String? {
-        guard let number = cardNumber, number.count >= 4 else { return cardNumber }
-        let last4 = String(number.suffix(4))
-        return "•••• \(last4)"
-    }
-
     /// The card number as shown on the detail screen.
     var formattedNumber: String? {
         cardNumber.map { CardTypeConfig.formatNumber($0, for: cardType) }

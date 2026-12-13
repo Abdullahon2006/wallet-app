@@ -9,7 +9,7 @@ A local-only digital card wallet for iOS. Store credit cards, loyalty cards, IDs
 - 📷 **Camera capture** with auto-crop (VisionKit) and on-device OCR (Vision framework)
 - 🃏 **3D card view** — drag to rotate and flip between front and back (SceneKit)
 - 🔐 **Biometric unlock** (Face ID / Touch ID) with 6-digit passcode fallback
-- 🔒 **Encrypted at rest** — file protection + Keychain-held key
+- 🔒 **Encrypted at rest** — iOS file protection ties card data to your device passcode
 - 📊 **Barcode / QR display** at full brightness for in-store scanning
 - 📁 **Category folders** with custom colors and icons
 - 💾 **Encrypted backups** — export/import `.vaultbackup` files, AES-256-GCM encrypted
@@ -57,10 +57,9 @@ xcodebuild test \
 
 | Layer | Mechanism | Protects against |
 |-------|-----------|-----------------|
-| **Data at rest** | `NSFileProtectionComplete` on the SwiftData store file | Reading the database file when the device is locked |
-| **Keychain** | 256-bit AES key stored with `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` | Key extraction on devices without a passcode, and on other devices |
-| **Passcode** | Salted HKDF-SHA256 key derivation in Keychain — raw passcode is **never** stored | Passcode recovery from stored data |
-| **Backup files** | AES-256-GCM with HKDF-derived key from user passphrase | Reading backup files without the passphrase |
+| **Data at rest** | `NSFileProtectionComplete` on the SwiftData store, its log and card images. Vault adds no encryption layer of its own | Reading card data when the device is locked |
+| **Passcode** | Salted HKDF-SHA256 hash in the Keychain, on this device only — raw passcode is **never** stored. Wrong attempts add growing delays | Guessing the passcode in the app |
+| **Backup files** | AES-256-GCM with a PBKDF2-SHA256 key (600,000 rounds) from user passphrase | Reading backup files without the passphrase |
 | **App unlock** | Face ID / Touch ID via `LocalAuthentication`, falling back to app passcode | Unauthorized access to the app |
 
 ### What "local-only" actually means
@@ -69,6 +68,7 @@ xcodebuild test \
 - **No backend**: There is no server, no API, no account creation, no login. The app has no concept of a "user" beyond the device owner.
 - **No analytics**: No crash reporting SDK, no telemetry, no tracking pixels, no third-party frameworks.
 - **No sync**: Data lives on one device. There is no CloudKit container, no iCloud key-value store, no sync layer of any kind.
+- **No device backups**: Card data is excluded from iCloud and computer backups. If you lose the device, only a backup you exported can restore your cards.
 - **Backup is manual**: The export/import flow writes a file to a location the user chooses (Files app, AirDrop, USB drive). The app does not initiate the transfer.
 
 ### What this does NOT protect against
@@ -76,7 +76,7 @@ xcodebuild test \
 - **Jailbroken devices**: On a jailbroken device, all bets are off. File protection and Keychain protections can be bypassed.
 - **Physical access with device passcode**: If an attacker has your device *and* your device passcode, they can unlock the device, reset Face ID, and access the Keychain.
 - **Memory dumps**: While the app is running and unlocked, card data is in memory.
-- **Screenshots / screen recording**: iOS allows screenshots and screen recording. Vault does not currently block these.
+- **Screenshots / screen recording**: iOS allows screenshots and screen recording. Vault does not currently block these. Card details are hidden in the app switcher.
 - **Compromised backups**: If you export a backup and store it somewhere insecure, and your passphrase is weak, the backup could be brute-forced.
 
 ### Recommendations

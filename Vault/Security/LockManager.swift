@@ -9,7 +9,7 @@ final class LockManager {
     var isLocked: Bool = true
     var isShowingPasscodeEntry: Bool = false
 
-    // MARK: - Settings (persisted via AppStorage in views)
+    // MARK: - Settings (saved by SettingsView, loaded at launch)
     var autoLockInterval: TimeInterval = 0   // 0 = immediately on background
     var isSensitiveModeEnabled: Bool = false
 
@@ -30,6 +30,8 @@ final class LockManager {
         self.isBiometricAvailable = isBiometricAvailable
         self.defaults = defaults
         self.isLocked = hasPasscode() || isBiometricAvailable()
+        self.autoLockInterval = defaults.double(forKey: "autoLockInterval")
+        self.isSensitiveModeEnabled = defaults.bool(forKey: "sensitiveMode")
     }
 
     /// Whether the lock screen should offer Face ID / Touch ID.

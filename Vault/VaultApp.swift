@@ -18,25 +18,23 @@ struct VaultApp: App {
             isStoredInMemoryOnly: false
         )
 
-        // Apply file protection to the store
         do {
             let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
 
-            // Set NSFileProtectionComplete on the store file
-            let storeURL = modelConfiguration.url
-            try? FileManager.default.setAttributes(
-                [.protectionKey: FileProtectionType.complete],
-                ofItemAtPath: storeURL.path
-            )
-
-            // Ensure encryption key exists in Keychain
-            _ = KeychainManager.shared.getOrCreateEncryptionKey()
-
+            Self.protectStore(modelConfiguration.url)
             return container
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
     }()
+
+    private static func protectStore(_ storeURL: URL) {
+        do {
+            try StoreProtection.apply(to: storeURL.deletingLastPathComponent())
+        } catch {
+            print("[Vault] Could not protect the store: \(error)")
+        }
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -48,10 +46,15 @@ struct VaultApp: App {
             switch newPhase {
             case .background:
                 lockManager.appDidEnterBackground()
+                // Cover files created since launch
+                if let storeURL = sharedModelContainer.configurations.first?.url {
+                    Self.protectStore(storeURL)
+                }
             case .active:
                 lockManager.appDidBecomeActive()
+                PrivacyShield.shared.hide()
             case .inactive:
-                break
+                PrivacyShield.shared.show()
             @unknown default:
                 break
             }

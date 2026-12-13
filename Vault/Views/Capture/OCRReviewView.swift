@@ -171,17 +171,7 @@ struct OCRReviewView: View {
                 if let name = result.cardholderName { cardholderName = name }
                 ocrConfidence = result.confidence
             }
-
-            // Also process back image if available
-            if let backImage = backImage {
-                let backResult = try await OCRService.recognizeText(in: backImage)
-                await MainActor.run {
-                    // Append any notes from the back
-                    if !backResult.allText.isEmpty {
-                        notes = backResult.allText
-                    }
-                }
-            }
+            // The back isn't scanned: its text usually includes the security code
         } catch {
             print("[OCRReview] OCR failed: \(error.localizedDescription)")
         }
