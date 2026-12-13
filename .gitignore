@@ -1,6 +1,5 @@
 # Xcode
 ## User settings
-*.xcuserdata/
 xcuserdata/
 
 ## Build generated
@@ -9,6 +8,8 @@ DerivedData/
 *.moved-aside
 *.hmap
 *.ipa
+*.xcarchive
+*.xcresult
 *.dSYM.zip
 *.dSYM
 
@@ -18,16 +19,16 @@ DerivedData/
 
 # Swift Package Manager
 .build/
+.swiftpm/
 Packages/
-Package.pins
-Package.resolved
 *.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/
 
 # macOS
 .DS_Store
 .AppleDouble
 .LSOverride
-Icon?
+# Finder custom-icon file ("Icon" + carriage return); "Icon?" would also match Icons/
+Icon[[:cntrl:]]
 ._*
 .Spotlight-V100
 .Trashes
@@ -37,3 +38,22 @@ Icon?
 *.bak
 *~
 *.tmp
+*.log
+
+# Signing assets & secrets (never commit)
+*.mobileprovision
+*.provisionprofile
+*.p12
+*.p8
+*.cer
+*.certSigningRequest
+.env
+.env.*
+!.env.example
+
+# Exported vault backups (personal card data)
+*.vaultbackup
+
+# Editors
+.vscode/
+.idea/
