@@ -8,6 +8,8 @@ final class LockManager {
     // MARK: - State
     var isLocked: Bool = true
     var isShowingPasscodeEntry: Bool = false
+    /// Nothing behind the lock screen is loaded until the first unlock.
+    private(set) var hasBeenUnlocked: Bool = false
 
     // MARK: - Settings (saved by SettingsView, loaded at launch)
     var autoLockInterval: TimeInterval = 0   // 0 = immediately on background
@@ -30,6 +32,7 @@ final class LockManager {
         self.isBiometricAvailable = isBiometricAvailable
         self.defaults = defaults
         self.isLocked = hasPasscode() || isBiometricAvailable()
+        self.hasBeenUnlocked = !isLocked
         self.autoLockInterval = defaults.double(forKey: "autoLockInterval")
         self.isSensitiveModeEnabled = defaults.bool(forKey: "sensitiveMode")
     }
@@ -93,6 +96,7 @@ final class LockManager {
 
     func unlock() {
         isLocked = false
+        hasBeenUnlocked = true
         isShowingPasscodeEntry = false
         lastActiveDate = Date()
     }

@@ -32,6 +32,9 @@ final class CardItem {
     // MARK: - Organisation
     var category: Category?
 
+    /// Position in the deck, lowest on top. Cards that share one are ordered newest first.
+    var sortIndex: Int = 0
+
     // MARK: - Timestamps
     var createdAt: Date
     var updatedAt: Date
@@ -58,6 +61,16 @@ final class CardItem {
     /// The card number as shown on the detail screen.
     var formattedNumber: String? {
         cardNumber.map { CardTypeConfig.formatNumber($0, for: cardType) }
+    }
+
+    /// The card number as other apps expect it pasted: payment card numbers without spaces.
+    var copyableNumber: String? {
+        cardType == .creditDebit ? cardNumber?.filter(\.isNumber) : cardNumber
+    }
+
+    /// The deck's order, from top to bottom.
+    static func deckOrder(_ a: CardItem, _ b: CardItem) -> Bool {
+        (a.sortIndex, b.createdAt) < (b.sortIndex, a.createdAt)
     }
 
     // MARK: - Init

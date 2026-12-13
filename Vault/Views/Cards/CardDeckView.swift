@@ -14,33 +14,47 @@ enum DeckDisplayMode: String, CaseIterable {
     }
 }
 
-/// The main card deck view featuring authentic Apple Wallet-style cascading stack physics,
-/// interactive tap-to-focus expansion, category filtering, and list view mode.
+/// The wallet: a stack of overlapping cards that can be opened, rearranged, filtered and searched.
 struct CardDeckView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \CardItem.updatedAt, order: .reverse) private var cards: [CardItem]
-    @Query private var categories: [Category]
+    @Query private var cards: [CardItem]
+    @Query(sort: \Category.name) private var categories: [Category]
 
+    @AppStorage("deckDisplayMode") private var displayMode: DeckDisplayMode = .walletStack
     @State private var searchText: String = ""
-    @State private var selectedCategory: Category?
+    @State private var selectedCategoryID: UUID?
     @State private var showAddSheet: Bool = false
     @State private var selectedCard: CardItem?
-    @State private var focusedCardId: UUID? = nil
-    @State private var displayMode: DeckDisplayMode = .walletStack
-    @State private var lockManager = LockManager.shared
+    @State private var cardToDelete: CardItem?
+    @State private var barcodeCard: CardItem?
+    @State private var focusedCardId: UUID?
+    @State private var copiedCardId: UUID?
 
-    var filteredCards: [CardItem] {
-        var result = cards
+    // Rearranging
+    @State private var draggedID: UUID?
+    @State private var dragY: CGFloat = 0
+    @State private var grabOffset: CGFloat = 0
+    /// The order while a card is being dragged, saved when it is dropped.
+    @State private var dragOrder: [UUID] = []
+
+    /// The chosen category, or `nil` if it has since been deleted.
+    private var selectedCategory: Category? {
+        categories.first { $0.id == selectedCategoryID }
+    }
+
+    private var filteredCards: [CardItem] {
+        var result = cards.sorted(by: CardItem.deckOrder)
 
         if let category = selectedCategory {
             result = result.filter { $0.category?.id == category.id }
         }
 
         if !searchText.isEmpty {
+            let digits = searchText.filter { !$0.isWhitespace }
             result = result.filter { card in
                 card.displayName.localizedCaseInsensitiveContains(searchText) ||
                 (card.cardholderName?.localizedCaseInsensitiveContains(searchText) ?? false) ||
-                (card.cardNumber?.contains(searchText) ?? false) ||
+                (!digits.isEmpty && card.cardNumber?.filter { !$0.isWhitespace }.localizedCaseInsensitiveContains(digits) ?? false) ||
                 card.cardType.displayName.localizedCaseInsensitiveContains(searchText)
             }
         }
@@ -66,19 +80,11 @@ struct CardDeckView: View {
                                 .padding(.bottom, 12)
                         }
 
-                        // Cards Area
-                        ScrollView {
-                            if displayMode == .walletStack && searchText.isEmpty {
-                                walletStackView
-                                    .padding(.top, 12)
-                                    .padding(.bottom, 120)
-                            } else {
-                                expandedListView
-                                    .padding(.top, 8)
-                                    .padding(.bottom, 100)
-                            }
+                        if filteredCards.isEmpty {
+                            noMatchesView
+                        } else {
+                            cardsArea
                         }
-                        .scrollIndicators(.hidden)
                     }
                 }
             }
@@ -122,113 +128,249 @@ struct CardDeckView: View {
                 }
             }
             .sheet(isPresented: $showAddSheet) {
-                AddCardFlowView(onCardAdded: {
-                    showAddSheet = false
-                })
+                AddCardFlowView()
             }
-            .sheet(item: $selectedCard) { card in
-                CardDetailView(card: card)
+            // The card is deleted once its screen is gone, since that screen still reads from it
+            .sheet(item: $selectedCard, onDismiss: deletePendingCard) { card in
+                CardDetailView(card: card, onDelete: { cardToDelete = card })
+            }
+            .sheet(item: $barcodeCard) { card in
+                if let data = card.barcodeData, let format = card.barcodeFormat {
+                    BarcodeDisplayView(data: data, format: format, cardName: card.displayName)
+                }
             }
         }
     }
 
-    // MARK: - Apple Wallet Cascading Stack
-
-    private var walletStackView: some View {
-        let cardList = filteredCards
-        let stackPeekHeight: CGFloat = 68
-        let totalHeight: CGFloat = max(260, CGFloat(cardList.count) * stackPeekHeight + 220)
-
-        return ZStack(alignment: .top) {
-            ForEach(Array(cardList.enumerated()), id: \.element.id) { index, card in
-                let isFocused = (focusedCardId == card.id)
-                let yOffset = calculateCardOffset(index: index, focusedIndex: cardList.firstIndex(where: { $0.id == focusedCardId }))
-
-                VStack(spacing: 8) {
-                    CardRowView(card: card, isExpanded: isFocused)
-                        .scaleEffect(isFocused ? 1.02 : 1.0)
-                        .shadow(
-                            color: isFocused ? card.color.opacity(0.45) : .black.opacity(0.35),
-                            radius: isFocused ? 20 : 10,
-                            x: 0,
-                            y: isFocused ? 12 : 6
-                        )
-                        .onTapGesture {
-                            handleCardTap(card: card)
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-
-                    // Floating action pill when card is focused
-                    if isFocused {
-                        HStack(spacing: 12) {
-                            Button {
-                                selectedCard = card
-                            } label: {
-                                Label("Card Details", systemImage: "info.circle.fill")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 8)
-                                    .background(.ultraThinMaterial, in: Capsule())
-                            }
-
-                            Button {
-                                withAnimation(.spring(response: 0.4, dampingFraction: 0.78)) {
-                                    focusedCardId = nil
-                                }
-                            } label: {
-                                Image(systemName: "xmark")
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(.white.opacity(0.7))
-                                    .padding(9)
-                                    .background(.ultraThinMaterial, in: Circle())
-                            }
-                            .accessibilityLabel("Close")
-                        }
-                        .transition(.scale.combined(with: .opacity))
+    private var cardsArea: some View {
+        ScrollViewReader { scroller in
+            ScrollView {
+                Group {
+                    if displayMode == .walletStack && searchText.isEmpty {
+                        walletStackView
+                            .padding(.top, 12)
+                    } else {
+                        expandedListView
+                            .padding(.top, 8)
                     }
                 }
-                .offset(y: yOffset)
-                .zIndex(isFocused ? 999 : Double(index))
-                .animation(.spring(response: 0.42, dampingFraction: 0.76), value: focusedCardId)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 40)
+                .frame(maxWidth: 460)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+            .onChange(of: focusedCardId) { _, id in
+                guard let id else { return }
+                // Bring the buttons under the card into view, once there is room for them
+                Task {
+                    try? await Task.sleep(for: .milliseconds(60))
+                    withAnimation(Self.spring) { scroller.scrollTo(FocusArea(id: id)) }
+                }
+            }
+            .onChange(of: cards.count) { old, new in
+                // Show a card that was just added, which is on top
+                guard new > old, let first = filteredCards.first else { return }
+                withAnimation(Self.spring) {
+                    focusedCardId = nil
+                    scroller.scrollTo(first.id, anchor: .center)
+                }
             }
         }
-        .frame(height: totalHeight)
-        .padding(.horizontal, 18)
     }
 
-    private func calculateCardOffset(index: Int, focusedIndex: Int?) -> CGFloat {
-        let peekHeight: CGFloat = 68
-
-        guard let focused = focusedIndex else {
-            return CGFloat(index) * peekHeight
+    private var noMatchesView: some View {
+        ContentUnavailableView {
+            Label(searchText.isEmpty ? "No Cards in This Category" : "No Results", systemImage: "rectangle.on.rectangle.slash")
+        } description: {
+            Text(searchText.isEmpty ? "Edit a card to add it to this category." : "No card matches “\(searchText)”.")
         }
+        .frame(maxHeight: .infinity)
+    }
 
-        if index == focused {
-            // Bring focused card to the top
-            return CGFloat(focused) * 20
-        } else if index < focused {
-            // Push previous cards slightly up
-            return CGFloat(index) * 24
-        } else {
-            // Push cards after the focused card down
-            return CGFloat(focused) * 20 + 260 + CGFloat(index - focused) * 50
+    private func deletePendingCard() {
+        guard let card = cardToDelete else { return }
+        cardToDelete = nil
+        withAnimation(Self.spring) {
+            focusedCardId = nil
+            modelContext.delete(card)
+        }
+        try? modelContext.save()
+    }
+
+    // MARK: - Card Stack
+
+    /// Identifies the opened card together with the space the bars need around it.
+    private struct FocusArea: Hashable { let id: UUID }
+
+    private static let spring = Animation.spring(response: 0.38, dampingFraction: 0.82)
+
+    private var walletStackView: some View {
+        let cardList = stackedCards
+
+        return CardStackLayout(
+            focusedIndex: cardList.firstIndex { $0.id == focusedCardId },
+            dragged: cardList.firstIndex { $0.id == draggedID }.map { ($0, dragY) }
+        ) {
+            ForEach(Array(cardList.enumerated()), id: \.element.id) { index, card in
+                let isFocused = focusedCardId == card.id
+                let isDragged = draggedID == card.id
+
+                VStack(spacing: 10) {
+                    CardRowView(card: card)
+                        .scaleEffect(isDragged ? 1.04 : 1)
+                        .onTapGesture { handleCardTap(card: card) }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction(named: "Move Up") { shift(card, by: -1) }
+                        .accessibilityAction(named: "Move Down") { shift(card, by: 1) }
+
+                    if isFocused {
+                        focusedActions(card)
+                            .transition(.opacity)
+                    }
+                }
+                .background {
+                    // Scrolling counts what is under the navigation and tab bars as visible, so ask for a bit more
+                    if isFocused {
+                        Color.clear
+                            .padding(.top, -110)
+                            .padding(.bottom, -100)
+                            .id(FocusArea(id: card.id))
+                    }
+                }
+                .zIndex(isDragged ? 999 : Double(index))
+                .id(card.id)
+            }
+        }
+        .background {
+            ReorderGesture(
+                isEnabled: focusedCardId == nil && cardList.count > 1,
+                onBegan: beginDrag,
+                onMoved: moveDrag,
+                onEnded: endDrag
+            )
+        }
+    }
+
+    private func focusedActions(_ card: CardItem) -> some View {
+        HStack(spacing: 10) {
+            actionPill("Details", icon: "info.circle.fill") { selectedCard = card }
+
+            if let number = card.cardNumber, !number.isEmpty {
+                let isCopied = copiedCardId == card.id
+                actionPill(isCopied ? "Copied" : "Copy", icon: isCopied ? "checkmark" : "doc.on.doc.fill") {
+                    Clipboard.copy(card.copyableNumber ?? number, isPrivate: true)
+                    copiedCardId = card.id
+                    Task {
+                        try? await Task.sleep(for: .seconds(1.5))
+                        if copiedCardId == card.id { copiedCardId = nil }
+                    }
+                }
+                .accessibilityLabel(isCopied ? "Copied" : "Copy number")
+            }
+
+            if card.barcodeData != nil {
+                actionPill("Code", icon: "barcode") { barcodeCard = card }
+            }
+
+            Button {
+                withAnimation(Self.spring) { focusedCardId = nil }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .frame(width: 36, height: 36)
+                    .background(.white.opacity(0.14), in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Close")
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private func actionPill(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .background(.white.opacity(0.14), in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
     }
 
     private func handleCardTap(card: CardItem) {
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurred()
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
 
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.76)) {
-            if focusedCardId == card.id {
-                // If tapped twice while focused, open card details
-                selectedCard = card
-            } else {
-                focusedCardId = card.id
-            }
+        if focusedCardId == card.id {
+            // If tapped twice while focused, open card details
+            selectedCard = card
+        } else {
+            withAnimation(Self.spring) { focusedCardId = card.id }
         }
+    }
+
+    // MARK: - Rearranging
+
+    /// The cards in the order shown, which follows the finger during a drag.
+    private var stackedCards: [CardItem] {
+        guard !dragOrder.isEmpty else { return filteredCards }
+        let byID = Dictionary(filteredCards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return dragOrder.compactMap { byID[$0] }
+    }
+
+    private func beginDrag(at y: CGFloat) {
+        let order = filteredCards.map(\.id)
+        guard !order.isEmpty else { return }
+        let index = max(0, min(order.count - 1, Int(y / CardStackLayout.peek)))
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        dragOrder = order
+        dragY = CGFloat(index) * CardStackLayout.peek
+        grabOffset = y - dragY
+        withAnimation(Self.spring) { draggedID = order[index] }
+    }
+
+    private func moveDrag(to y: CGFloat) {
+        guard let draggedID else { return }
+        dragY = y - grabOffset
+        let slot = max(0, min(dragOrder.count - 1, Int((dragY / CardStackLayout.peek).rounded())))
+        guard dragOrder[slot] != draggedID else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        withAnimation(Self.spring) { dragOrder.move(draggedID, toPlaceOf: dragOrder[slot]) }
+    }
+
+    private func endDrag() {
+        guard draggedID != nil else { return }
+        withAnimation(Self.spring) {
+            save(order: dragOrder)
+            draggedID = nil
+            dragOrder = []
+        }
+    }
+
+    private func shift(_ card: CardItem, by step: Int) {
+        var order = filteredCards.map(\.id)
+        guard let index = order.firstIndex(of: card.id), order.indices.contains(index + step) else { return }
+        order.move(card.id, toPlaceOf: order[index + step])
+        withAnimation(Self.spring) { save(order: order) }
+    }
+
+    /// Saves the order of the visible cards. Cards hidden by a filter keep their places between them.
+    private func save(order: [UUID]) {
+        var visible = order.makeIterator()
+        let shown = Set(order)
+        let all = cards.sorted(by: CardItem.deckOrder).map { shown.contains($0.id) ? (visible.next() ?? $0.id) : $0.id }
+        let positions = Dictionary(uniqueKeysWithValues: all.enumerated().map { ($1, $0) })
+        for card in cards where card.sortIndex != positions[card.id] {
+            card.sortIndex = positions[card.id] ?? card.sortIndex
+        }
+        try? modelContext.save()
     }
 
     // MARK: - Expanded List View
@@ -247,7 +389,6 @@ struct CardDeckView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
-        .padding(.horizontal, 18)
     }
 
     // MARK: - Empty State
@@ -311,7 +452,7 @@ struct CardDeckView: View {
             HStack(spacing: 10) {
                 chipButton(name: "All", isSelected: selectedCategory == nil) {
                     withAnimation(.spring(response: 0.3)) {
-                        selectedCategory = nil
+                        selectedCategoryID = nil
                         focusedCardId = nil
                     }
                 }
@@ -320,10 +461,10 @@ struct CardDeckView: View {
                     chipButton(
                         name: category.name,
                         color: category.color,
-                        isSelected: selectedCategory?.id == category.id
+                        isSelected: selectedCategoryID == category.id
                     ) {
                         withAnimation(.spring(response: 0.3)) {
-                            selectedCategory = (selectedCategory?.id == category.id) ? nil : category
+                            selectedCategoryID = (selectedCategoryID == category.id) ? nil : category.id
                             focusedCardId = nil
                         }
                     }
@@ -348,155 +489,6 @@ struct CardDeckView: View {
                     Capsule()
                         .stroke(isSelected ? color.opacity(0.65) : .white.opacity(0.1), lineWidth: 1)
                 )
-        }
-    }
-}
-
-// MARK: - Add Card Flow Router
-
-/// Sheet presenting the add-card options (Camera scan or Manual entry).
-struct AddCardFlowView: View {
-    var onCardAdded: (() -> Void)?
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var showCamera: Bool = false
-    @State private var showManualEntry: Bool = false
-    @State private var capturedFrontImage: UIImage?
-    @State private var capturedBackImage: UIImage?
-    @State private var showOCRReview: Bool = false
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                Color(red: 0.05, green: 0.05, blue: 0.11)
-                    .ignoresSafeArea()
-
-                VStack(spacing: 28) {
-                    Spacer()
-
-                    ZStack {
-                        Circle()
-                            .fill(.ultraThinMaterial)
-                            .frame(width: 96, height: 96)
-
-                        Image(systemName: "plus.rectangle.on.rectangle.fill")
-                            .font(.system(size: 46))
-                            .foregroundStyle(
-                                LinearGradient(
-                                    colors: [Color(hex: "#818CF8")!, Color(hex: "#C084FC")!],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                    }
-
-                    VStack(spacing: 6) {
-                        Text("Add to Vault")
-                            .font(.system(.title, design: .rounded, weight: .bold))
-                            .foregroundStyle(.white)
-
-                        Text("Choose how you'd like to input your card details")
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
-
-                    VStack(spacing: 16) {
-                        addOptionButton(
-                            icon: "camera.fill",
-                            title: "Scan with Camera",
-                            subtitle: "Auto-crop and extract details using on-device OCR",
-                            gradient: [Color(hex: "#2563EB")!, Color(hex: "#4F46E5")!]
-                        ) {
-                            showCamera = true
-                        }
-
-                        addOptionButton(
-                            icon: "square.and.pencil",
-                            title: "Enter Manually",
-                            subtitle: "Choose card type and type in information",
-                            gradient: [Color(hex: "#059669")!, Color(hex: "#0D9488")!]
-                        ) {
-                            showManualEntry = true
-                        }
-                    }
-                    .padding(.horizontal, 24)
-
-                    Spacer()
-                    Spacer()
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                        .foregroundStyle(.white.opacity(0.7))
-                }
-            }
-            .fullScreenCover(isPresented: $showCamera) {
-                CameraCaptureView { front, back in
-                    capturedFrontImage = front
-                    capturedBackImage = back
-                    showCamera = false
-                    showOCRReview = true
-                }
-            }
-            .sheet(isPresented: $showManualEntry) {
-                ManualEntryView(onSave: {
-                    showManualEntry = false
-                    onCardAdded?()
-                    dismiss()
-                })
-            }
-            .sheet(isPresented: $showOCRReview) {
-                if let frontImage = capturedFrontImage {
-                    OCRReviewView(
-                        frontImage: frontImage,
-                        backImage: capturedBackImage,
-                        onSave: {
-                            showOCRReview = false
-                            onCardAdded?()
-                            dismiss()
-                        }
-                    )
-                }
-            }
-        }
-    }
-
-    private func addOptionButton(icon: String, title: String, subtitle: String, gradient: [Color], action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 16) {
-                Image(systemName: icon)
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                    .frame(width: 50, height: 50)
-                    .background(
-                        LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 14)
-                    )
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(.white)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.55))
-                        .multilineTextAlignment(.leading)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.35))
-            }
-            .padding(16)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(
-                RoundedRectangle(cornerRadius: 18)
-                    .stroke(.white.opacity(0.12), lineWidth: 1)
-            )
         }
     }
 }

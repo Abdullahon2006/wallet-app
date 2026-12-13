@@ -1,0 +1,163 @@
+import UIKit
+import XCTest
+@testable import Vault
+
+final class ScannedFieldsTests: XCTestCase {
+    private let today = Date(timeIntervalSince1970: 1_790_000_000) // September 2026
+
+    private func fields(_ lines: String...) -> ScannedFields {
+        OCRService.fields(from: lines, today: today)
+    }
+
+    func testPaymentCard() {
+        let result = fields("MY BANK", "4532 0151 1283 0366", "VALID THRU 09/29", "ALEX MORGAN", "VISA")
+        XCTAssertEqual(result.type, .creditDebit)
+        XCTAssertEqual(result.number, "4532015112830366")
+        XCTAssertEqual(result.expiry, "09/29")
+        XCTAssertEqual(result.holder, "ALEX MORGAN")
+    }
+
+    func testNumberSplitOverLinesOnVerticalCards() {
+        XCTAssertEqual(fields("VISA", "4532", "0151", "1283", "0366").number, "4532015112830366")
+    }
+
+    func testNumberFoundInPiecesOutOfOrderIsJoined() {
+        func piece(_ text: String, x: Double, y: Double) -> OCRService.Fragment {
+            .init(text: text, box: CGRect(x: x, y: y, width: 0.2, height: 0.09))
+        }
+        // What Vision really returned for a straight, sharp photo
+        let rows = OCRService.rows(of: [
+            piece("5425", x: 0.06, y: 0.49), piece("- 2334", x: 0.23, y: 0.48), piece("VALID THRU 01/30", x: 0.06, y: 0.31),
+            piece("SAM TAYLOR", x: 0.06, y: 0.17), piece("3010 9903", x: 0.49, y: 0.5)
+        ])
+        XCTAssertEqual(rows, ["5425 - 2334 3010 9903", "VALID THRU 01/30", "SAM TAYLOR"])
+        XCTAssertEqual(OCRService.fields(from: rows).number, "5425233430109903")
+    }
+
+    func testDigitsReadAsLettersAreCorrected() {
+        XCTAssertEqual(fields("4532 O151 I283 0366").number, "4532015112830366")
+    }
+
+    func testLaterOfTwoDatesIsTheExpiry() {
+        XCTAssertEqual(fields("VALID FROM 09/24", "UNTIL END 09/2029").expiry, "09/29")
+    }
+
+    func testBirthDateIsNotMistakenForAnExpiry() {
+        let result = fields("DRIVING LICENCE", "15.04.1992", "20.06.2031", "AB1234567")
+        XCTAssertEqual(result.type, .id)
+        XCTAssertEqual(result.birthDate, "15/04/1992")
+        XCTAssertEqual(result.expiry, "20/06/2031")
+        XCTAssertEqual(result.number, "AB1234567")
+        XCTAssertNil(fields("15/04/1992").expiry)
+    }
+
+    func testCardWordingIsNotAName() {
+        XCTAssertNil(fields("WORLD ELITE", "GOOD THRU", "AMERICAN EXPRESS", "DEBIT").holder)
+    }
+
+    func testBarcodeMakesItALoyaltyCard() {
+        let result = OCRService.fields(from: ["COFFEE SHOP"], barcode: ("5901234123457", .ean13), today: today)
+        XCTAssertEqual(result.type, .loyalty)
+        XCTAssertEqual(result.barcodeData, "5901234123457")
+    }
+
+    func testNothingReadableIsEmpty() {
+        XCTAssertTrue(fields("~", "x").isEmpty)
+    }
+}
+
+final class CardDraftTests: XCTestCase {
+    func testScanFillsOnlyEmptyFields() {
+        var draft = CardDraft()
+        draft.holder = "Typed Name"
+        draft.fill(from: ScannedFields(number: "4532015112830366", holder: "SCANNED NAME"))
+        XCTAssertEqual(draft.holder, "Typed Name")
+        XCTAssertEqual(draft.number, "4532 0151 1283 0366")
+    }
+
+    func testEditingWithoutChangesIsNotAChange() {
+        let card = CardItem(type: .loyalty, displayName: "Shop", barcodeData: "123", barcodeFormat: .code128)
+        XCTAssertEqual(CardDraft(card), CardDraft(card))
+        let copy = CardItem()
+        CardDraft(card).write(to: copy)
+        XCTAssertEqual(CardDraft(copy), CardDraft(card))
+    }
+
+    func testWrongDigitIsPointedOut() {
+        var draft = CardDraft()
+        draft.number = "4532 0151 1283 0366"
+        XCTAssertFalse(draft.numberLooksWrong)
+        draft.number = "4532 0151 1283 0367"
+        XCTAssertTrue(draft.numberLooksWrong)
+    }
+
+    func testExpiryIsFormattedWhileTyping() {
+        XCTAssertEqual(["1", "12", "122", "1229", "12/299", "12/2029", "12/"].map(CardTypeConfig.formatExpiry),
+                       ["1", "12", "12/2", "12/29", "12/29", "12/29", "12/"])
+    }
+}
+
+final class CardPhotoTests: XCTestCase {
+    private func photo(_ size: CGSize, _ draw: (CGContext) -> Void) -> CGImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { draw($0.cgContext) }.cgImage!
+    }
+
+    func testCardIsCroppedOutOfALargerPhoto() throws {
+        let table = photo(CGSize(width: 1200, height: 1600)) { context in
+            UIColor(white: 0.15, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1200, height: 1600))
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 150, y: 500, width: 900, height: 567))
+        }
+        let card = try XCTUnwrap(CardPhoto.croppedToCard(table))
+        XCTAssertEqual(Double(card.width) / Double(card.height), 1.586, accuracy: 0.06)
+    }
+
+    func testPhotoAlreadyShapedLikeACardIsLeftAlone() {
+        XCTAssertNil(CardPhoto.croppedToCard(photo(CGSize(width: 1586, height: 1000)) { _ in }))
+    }
+
+    /// The whole path from a picked photo to filled-in fields.
+    func testPhotoIsRead() async throws {
+        let image = photo(CGSize(width: 1586, height: 1000)) { context in
+            UIColor(red: 0.1, green: 0.1, blue: 0.4, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1586, height: 1000))
+            for (text, y, size) in [("4532 0151 1283 0366", 480.0, 110.0), ("09/29", 680, 60), ("ALEX MORGAN", 820, 70)] {
+                (text as NSString).draw(at: CGPoint(x: 100, y: y), withAttributes: [
+                    .font: UIFont.monospacedSystemFont(ofSize: size, weight: .semibold), .foregroundColor: UIColor.white
+                ])
+            }
+        }
+        let processed = await OCRService.process(image, findsCard: true, readsText: true)
+        let result = try XCTUnwrap(processed)
+        XCTAssertNil(result.uncropped)
+        XCTAssertEqual(result.fields.number, "4532015112830366")
+        XCTAssertEqual(result.fields.expiry, "09/29")
+        XCTAssertEqual(result.fields.holder, "ALEX MORGAN")
+    }
+}
+
+final class BarcodeTests: XCTestCase {
+    func testEAN13MatchesThePublishedExample() {
+        // 4003994155486, the worked example in Wikipedia's EAN-13 article
+        XCTAssertEqual(
+            BarcodeGenerator.ean13Bars("4003994155486"),
+            "101" + "0001101" + "0100111" + "0111101" + "0001011" + "0010111" + "0011101"
+                + "01010" + "1100110" + "1001110" + "1001110" + "1011100" + "1001000" + "1010000" + "101"
+        )
+    }
+
+    func testInvalidEAN13IsRejected() {
+        XCTAssertNil(BarcodeGenerator.ean13Bars("4003994155487"))
+        XCTAssertNil(BarcodeGenerator.ean13Bars("400399415548A"))
+        XCTAssertNil(BarcodeGenerator.ean13Bars(""))
+    }
+
+    func testEveryFormatDraws() {
+        for format in BarcodeFormat.allCases {
+            XCTAssertNotNil(BarcodeGenerator.generate(from: "4003994155486", format: format), format.rawValue)
+        }
+    }
+}

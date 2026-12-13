@@ -8,7 +8,8 @@ struct BarcodeDisplayView: View {
     let cardName: String
 
     @Environment(\.dismiss) private var dismiss
-    @State private var previousBrightness: CGFloat = 0.5
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var previousBrightness: CGFloat?
 
     var body: some View {
         ZStack {
@@ -23,18 +24,14 @@ struct BarcodeDisplayView: View {
                     .foregroundStyle(.white.opacity(0.7))
 
                 // Barcode image
-                if let barcodeImage = BarcodeGenerator.generateForScanning(
-                    from: data,
-                    format: format,
-                    size: barcodeSize
-                ) {
+                if let barcodeImage = BarcodeGenerator.generate(from: data, format: format) {
                     Image(uiImage: barcodeImage)
-                        .interpolation(.none)
                         .resizable()
                         .scaledToFit()
                         .padding(24)
                         .background(.white, in: RoundedRectangle(cornerRadius: 16))
-                        .frame(maxWidth: 320, maxHeight: 320)
+                        .frame(maxWidth: 360, maxHeight: 360)
+                        .padding(.horizontal, 12)
                 } else {
                     ContentUnavailableView(
                         "Could not generate barcode",
@@ -49,10 +46,11 @@ struct BarcodeDisplayView: View {
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.4))
 
-                // Data (truncated)
+                // Data (truncated), for typing in when a scanner fails
                 Text(data)
-                    .font(.system(.caption2, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.3))
+                    .font(.system(.callout, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .textSelection(.enabled)
                     .lineLimit(2)
                     .truncationMode(.middle)
                     .padding(.horizontal, 40)
@@ -73,26 +71,24 @@ struct BarcodeDisplayView: View {
                 .padding(.bottom, 40)
             }
         }
-        .onAppear {
-            // Save current brightness and maximize for scanning
-            previousBrightness = UIScreen.main.brightness
-            UIScreen.main.brightness = 1.0
-        }
-        .onDisappear {
-            // Restore previous brightness
-            UIScreen.main.brightness = previousBrightness
+        .onAppear { brighten() }
+        .onDisappear { restoreBrightness() }
+        .onChange(of: scenePhase) { _, phase in
+            // A changed brightness outlives the app, so put it back when the user leaves
+            if phase == .active { brighten() } else { restoreBrightness() }
         }
         .statusBarHidden(true)
     }
 
-    private var barcodeSize: CGSize {
-        switch format {
-        case .qr, .aztec:
-            return CGSize(width: 600, height: 600)
-        case .code128:
-            return CGSize(width: 600, height: 200)
-        case .pdf417:
-            return CGSize(width: 600, height: 300)
-        }
+    private func brighten() {
+        guard previousBrightness == nil else { return }
+        previousBrightness = UIScreen.main.brightness
+        UIScreen.main.brightness = 1.0
+    }
+
+    private func restoreBrightness() {
+        guard let previousBrightness else { return }
+        UIScreen.main.brightness = previousBrightness
+        self.previousBrightness = nil
     }
 }

@@ -162,6 +162,14 @@ struct CardTypeConfig {
         return trimmed.isEmpty ? type.displayName : trimmed
     }
 
+    /// Turns typed digits into MM/YY, also accepting MM/YYYY.
+    static func formatExpiry(_ raw: String) -> String {
+        let digits = raw.filter(\.isNumber)
+        guard digits.count > 2 else { return raw.hasSuffix("/") && digits.count == 2 ? raw : digits }
+        let year = digits.count == 6 ? digits.suffix(2) : digits.dropFirst(2).prefix(2)
+        return "\(digits.prefix(2))/\(year)"
+    }
+
     /// Formats card number input based on card type.
     static func formatNumber(_ raw: String, for type: CardType) -> String {
         switch type {

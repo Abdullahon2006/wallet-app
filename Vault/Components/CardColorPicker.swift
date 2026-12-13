@@ -31,10 +31,14 @@ struct CardColorPicker: View {
                             .stroke(.white, lineWidth: selectedHex == item.hex ? 3 : 0)
                     )
                     .overlay(
-                        Image(systemName: "checkmark")
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
-                            .opacity(selectedHex == item.hex ? 1 : 0)
+                        Group {
+                            if selectedHex == item.hex {
+                                Image(systemName: "checkmark")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                        .accessibilityHidden(true)
                     )
                     .scaleEffect(selectedHex == item.hex ? 1.1 : 1.0)
                     .animation(.spring(response: 0.3), value: selectedHex)

@@ -3,7 +3,6 @@ import SwiftUI
 /// A single card rendered as a premium physical card in the wallet deck view.
 struct CardRowView: View {
     let card: CardItem
-    var isExpanded: Bool = false
     @State private var lockManager = LockManager.shared
 
     var body: some View {
@@ -16,8 +15,6 @@ struct CardRowView: View {
             secondaryField: card.secondaryField,
             colorHex: card.colorHex,
             frontImageData: card.frontImageData,
-            barcodeData: card.barcodeData,
-            barcodeFormat: card.barcodeFormat,
             categoryColor: card.category?.color,
             isSensitive: lockManager.isSensitiveModeEnabled
         )

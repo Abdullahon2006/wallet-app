@@ -20,6 +20,7 @@ struct CategoriesListView: View {
                     List {
                         ForEach(categories) { category in
                             categoryRow(category)
+                                .contentShape(Rectangle())
                                 .listRowBackground(Color.white.opacity(0.04))
                                 .listRowSeparatorTint(.white.opacity(0.1))
                                 .onTapGesture {
