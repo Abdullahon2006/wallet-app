@@ -8,7 +8,11 @@ final class KeychainManager: @unchecked Sendable {
     static let shared = KeychainManager()
     private let addItem: (CFDictionary) -> OSStatus
 
-    init(addItem: @escaping (CFDictionary) -> OSStatus = { SecItemAdd($0, nil) }) {
+    init(
+        service: String = "com.vault.keychain",
+        addItem: @escaping (CFDictionary) -> OSStatus = { SecItemAdd($0, nil) }
+    ) {
+        self.service = service
         self.addItem = addItem
     }
 
@@ -16,7 +20,7 @@ final class KeychainManager: @unchecked Sendable {
     private let encryptionKeyAccount = "com.vault.encryption-key"
     private let passcodeHashAccount  = "com.vault.passcode-hash"
     private let passcodeSaltAccount  = "com.vault.passcode-salt"
-    private let service = "com.vault.keychain"
+    private let service: String
 
     // MARK: - Encryption key (AES-256)
 
