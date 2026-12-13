@@ -25,6 +25,14 @@ enum CardType: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// Whether the type-specific field is private: a CVV, PIN or date of birth.
+    var isSecondaryFieldSensitive: Bool {
+        switch self {
+        case .creditDebit, .giftCard, .id: return true
+        case .loyalty, .passport, .membership, .custom: return false
+        }
+    }
+
     var iconName: String {
         switch self {
         case .creditDebit: return "creditcard.fill"

@@ -3,7 +3,7 @@ import Security
 import CryptoKit
 
 /// Manages all Keychain interactions for Vault.
-/// Stores the database encryption key and passcode hash — never raw secrets.
+/// Stores a salted passcode hash — never the raw passcode.
 final class KeychainManager: @unchecked Sendable {
     static let shared = KeychainManager()
     private let addItem: (CFDictionary) -> OSStatus
@@ -17,37 +17,18 @@ final class KeychainManager: @unchecked Sendable {
     }
 
     // MARK: - Keychain keys
-    private let encryptionKeyAccount = "com.vault.encryption-key"
     private let passcodeHashAccount  = "com.vault.passcode-hash"
     private let passcodeSaltAccount  = "com.vault.passcode-salt"
     private let service: String
 
-    // MARK: - Encryption key (AES-256)
-
-    /// Returns the stored 256-bit encryption key, generating one on first launch.
-    func getOrCreateEncryptionKey() -> Data {
-        if let existing = readData(account: encryptionKeyAccount) {
-            return existing
-        }
-        var keyData = Data(count: 32) // 256 bits
-        let result = keyData.withUnsafeMutableBytes {
-            SecRandomCopyBytes(kSecRandomDefault, 32, $0.baseAddress!)
-        }
-        guard result == errSecSuccess else {
-            fatalError("Failed to generate random encryption key")
-        }
-        saveData(keyData, account: encryptionKeyAccount)
-        return keyData
-    }
-
-    // MARK: - Passcode (salted PBKDF2 hash)
+    // MARK: - Passcode (salted HKDF hash)
 
     /// Whether a passcode has been configured.
     var hasPasscode: Bool {
         readData(account: passcodeHashAccount) != nil
     }
 
-    /// Stores a passcode as a salted PBKDF2-SHA256 hash. Never stores the raw passcode.
+    /// Stores a passcode as a salted HKDF-SHA256 hash. Never stores the raw passcode.
     /// - Returns: `false` if the Keychain refused it, e.g. because the device has no passcode.
     func setPasscode(_ passcode: String) -> Bool {
         let salt = generateSalt()

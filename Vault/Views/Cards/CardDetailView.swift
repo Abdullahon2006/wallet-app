@@ -78,7 +78,7 @@ struct CardDetailView: View {
                             }
 
                             if let secondary = card.secondaryField, !secondary.isEmpty {
-                                detailRow(label: config.secondaryLabel, value: secondary, isSensitive: card.cardType == .creditDebit)
+                                detailRow(label: config.secondaryLabel, value: secondary, isSensitive: card.cardType.isSecondaryFieldSensitive)
                             }
 
                             if let notes = card.notes, !notes.isEmpty {

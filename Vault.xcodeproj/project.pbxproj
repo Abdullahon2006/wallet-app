@@ -12,6 +12,7 @@
 		11A29C07E3E6E41BE67B4DFF /* OCRReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CE241723897390BCB2FCACA /* OCRReviewView.swift */; };
 		161C2AE1A605FE9ADAD197DA /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D6A4B46C7C2C81F29BD6940 /* Category.swift */; };
 		21A144554FFB2D2E4970DCDA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 92BE1727A57D74680692813D /* Assets.xcassets */; };
+		23B41EC5AD49E8F1DF952203 /* PrivacyShield.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37B1B41FB547E91E7D3E69B1 /* PrivacyShield.swift */; };
 		2DAA7119A6DCA5A3090FA1C2 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72517D1DEA6047C0C9190FC /* SettingsView.swift */; };
 		32FBD667B140E0658904AC3D /* ManualEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33C244290D044DA0449B323 /* ManualEntryView.swift */; };
 		3621065D7F06380409959BED /* LockScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49265BC88C2C5A9DA50B2266 /* LockScreenView.swift */; };
@@ -23,6 +24,7 @@
 		4D0EBA7B11C8F065B17F0DE6 /* CardColorPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F361105C266F986418B25FB /* CardColorPicker.swift */; };
 		518B48149D68DAAC3CAB6748 /* BackupFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C0EE52D38CADE7F3B2A133 /* BackupFile.swift */; };
 		603A3CC9368AA027DF05B084 /* ImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B6261E8190ECF83D86E291F /* ImportView.swift */; };
+		629A07C50538448F4951635B /* StoreProtection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62255EC4336C3F31D997C872 /* StoreProtection.swift */; };
 		65E9B11FB20FCB24126CE841 /* CardTypeConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A541C784C3B711838B2E03F /* CardTypeConfig.swift */; };
 		660B27992407D52E74E07B91 /* CategoryEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88D775ABBBDB5B370783BCE6 /* CategoryEditorView.swift */; };
 		677C35722AAFA654419825CF /* CryptoManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B98C1AF01F269AFB54B7E6 /* CryptoManager.swift */; };
@@ -33,6 +35,7 @@
 		9B37C25E020C769E169F2E4A /* KeychainManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C9781C4F8729119AE59D4A /* KeychainManagerTests.swift */; };
 		9FD7B5C2F6720ECE11B85BDE /* BarcodeDisplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDDFFC7B472321335A247DDC /* BarcodeDisplayView.swift */; };
 		A0490FEC75EA270DBC2DA1B6 /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964EE9A6042AFBB90AFAA230 /* Color+Hex.swift */; };
+		A632FE8EABF4465852CCD1A2 /* SecurityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B8C08C0FFF035EA441813D0 /* SecurityTests.swift */; };
 		BD833D54E6CD50C0FA60319E /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E5389FD65EAA4BAFE73A44 /* ContentView.swift */; };
 		BF2A4778ED25AF332787C07D /* CardNetworkBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1519354C42A9ECD7C9C3961F /* CardNetworkBadge.swift */; };
 		C3F51D49E35C93A0E64136EF /* BackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9BA1C9CB1CBBAAD04055C7C /* BackupService.swift */; };
@@ -46,6 +49,7 @@
 		EF4C05FEB17820E6BA2395B7 /* ExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171D25434864FADF5587D573 /* ExportView.swift */; };
 		F612292D320D6B070ABD8A26 /* CardItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F216F7FC278F72012A4C8492 /* CardItem.swift */; };
 		F6E3CD9ED515E395386668CA /* CardType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C10AD9D8F662AB0A9650BA0 /* CardType.swift */; };
+		FA16790EF8CFC2438468BB36 /* PasscodeThrottle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DBA88CD34DABD5E8B952090 /* PasscodeThrottle.swift */; };
 		FAD8D974F0C37D41BADB3798 /* CardDeckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C580B929FDE65B3011CACB /* CardDeckView.swift */; };
 		FB627584E0E291C8DFA0D753 /* CardRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 156E0CEB730F1BE4A8EAAF28 /* CardRowView.swift */; };
 		FFE0B8D56594DC06F5547815 /* LockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85E5792E76C7DB4B3C7EF71D /* LockManager.swift */; };
@@ -67,11 +71,13 @@
 		171D25434864FADF5587D573 /* ExportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportView.swift; sourceTree = "<group>"; };
 		17BF419BCD08AC680AC86EE9 /* OCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRService.swift; sourceTree = "<group>"; };
 		1906D95E32B50DC698C8DB02 /* CardVisualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardVisualView.swift; sourceTree = "<group>"; };
+		1B8C08C0FFF035EA441813D0 /* SecurityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityTests.swift; sourceTree = "<group>"; };
 		208DD9E35F9BDD58C089124E /* PasscodeSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasscodeSetupView.swift; sourceTree = "<group>"; };
 		23E7C44DC712975EF9355F1F /* CameraCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraCaptureView.swift; sourceTree = "<group>"; };
 		2CE241723897390BCB2FCACA /* OCRReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRReviewView.swift; sourceTree = "<group>"; };
 		32C9781C4F8729119AE59D4A /* KeychainManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainManagerTests.swift; sourceTree = "<group>"; };
 		33AD08DA8F6D288BE777A089 /* CardFormattingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardFormattingTests.swift; sourceTree = "<group>"; };
+		37B1B41FB547E91E7D3E69B1 /* PrivacyShield.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyShield.swift; sourceTree = "<group>"; };
 		392040D38DB3C466DDDFFF2B /* SensitiveText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensitiveText.swift; sourceTree = "<group>"; };
 		3C10AD9D8F662AB0A9650BA0 /* CardType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardType.swift; sourceTree = "<group>"; };
 		49265BC88C2C5A9DA50B2266 /* LockScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScreenView.swift; sourceTree = "<group>"; };
@@ -79,12 +85,14 @@
 		4D744CBB4E156B8A3E0F16DF /* Card3DViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Card3DViewTests.swift; sourceTree = "<group>"; };
 		590CB3251467FCB0AFF5D186 /* VaultTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = VaultTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A541C784C3B711838B2E03F /* CardTypeConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardTypeConfig.swift; sourceTree = "<group>"; };
+		62255EC4336C3F31D997C872 /* StoreProtection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreProtection.swift; sourceTree = "<group>"; };
 		6296EAE3C6F7D43C5B4C719F /* CardDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardDetailView.swift; sourceTree = "<group>"; };
 		735A30074A2B168721D2ABFC /* BackupServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupServiceTests.swift; sourceTree = "<group>"; };
 		77E5389FD65EAA4BAFE73A44 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		79DD373BAD7C5B557277A9C3 /* CategoriesListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoriesListView.swift; sourceTree = "<group>"; };
 		7AA0F645DCBED0D516F92667 /* Vault.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Vault.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7CF20FA30683C701C1E253B6 /* BarcodeGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeGenerator.swift; sourceTree = "<group>"; };
+		7DBA88CD34DABD5E8B952090 /* PasscodeThrottle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasscodeThrottle.swift; sourceTree = "<group>"; };
 		85E5792E76C7DB4B3C7EF71D /* LockManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockManager.swift; sourceTree = "<group>"; };
 		88D775ABBBDB5B370783BCE6 /* CategoryEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryEditorView.swift; sourceTree = "<group>"; };
 		8BEE1FD3A8A2426B3D3115C2 /* EMVChipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EMVChipView.swift; sourceTree = "<group>"; };
@@ -194,6 +202,7 @@
 				33AD08DA8F6D288BE777A089 /* CardFormattingTests.swift */,
 				32C9781C4F8729119AE59D4A /* KeychainManagerTests.swift */,
 				C0FBDDB15447327FC7CEB719 /* LockManagerTests.swift */,
+				1B8C08C0FFF035EA441813D0 /* SecurityTests.swift */,
 			);
 			path = VaultTests;
 			sourceTree = "<group>";
@@ -287,6 +296,9 @@
 				B2B98C1AF01F269AFB54B7E6 /* CryptoManager.swift */,
 				4AF1182C3B3E212BD88D17AB /* KeychainManager.swift */,
 				85E5792E76C7DB4B3C7EF71D /* LockManager.swift */,
+				7DBA88CD34DABD5E8B952090 /* PasscodeThrottle.swift */,
+				37B1B41FB547E91E7D3E69B1 /* PrivacyShield.swift */,
+				62255EC4336C3F31D997C872 /* StoreProtection.swift */,
 			);
 			path = Security;
 			sourceTree = "<group>";
@@ -387,6 +399,7 @@
 				D3B4202DDB0F1EFF7945EA8D /* CardFormattingTests.swift in Sources */,
 				9B37C25E020C769E169F2E4A /* KeychainManagerTests.swift in Sources */,
 				687D887E22ED578649B7F704 /* LockManagerTests.swift in Sources */,
+				A632FE8EABF4465852CCD1A2 /* SecurityTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -426,8 +439,11 @@
 				11A29C07E3E6E41BE67B4DFF /* OCRReviewView.swift in Sources */,
 				3F75A685C00E532EFD8AE0A7 /* OCRService.swift in Sources */,
 				3B52AE7B538B9F55F55870EA /* PasscodeSetupView.swift in Sources */,
+				FA16790EF8CFC2438468BB36 /* PasscodeThrottle.swift in Sources */,
+				23B41EC5AD49E8F1DF952203 /* PrivacyShield.swift in Sources */,
 				4C0950F9440DC83AF74B0A72 /* SensitiveText.swift in Sources */,
 				2DAA7119A6DCA5A3090FA1C2 /* SettingsView.swift in Sources */,
+				629A07C50538448F4951635B /* StoreProtection.swift in Sources */,
 				917DC52AEF1B06556A34B127 /* VaultApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

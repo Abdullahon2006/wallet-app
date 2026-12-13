@@ -78,6 +78,7 @@ struct CardVisualView: View {
             Image(uiImage: image)
                 .resizable()
                 .aspectRatio(1.586, contentMode: .fill)
+                .blur(radius: isSensitive ? 14 : 0)
                 .overlay(
                     LinearGradient(
                         colors: [.black.opacity(0.2), .black.opacity(0.65)],
@@ -314,7 +315,7 @@ struct CardVisualView: View {
                         Text("LIC NO.")
                             .font(.system(size: 7, weight: .bold))
                             .foregroundStyle(.white.opacity(0.5))
-                        Text(cardNumber?.isEmpty == false ? cardNumber! : "DL-00000000")
+                        Text(shownNumber(placeholder: "DL-00000000"))
                             .font(.system(size: 12, weight: .bold, design: .monospaced))
                             .foregroundStyle(.white)
                     }
@@ -330,7 +331,7 @@ struct CardVisualView: View {
                     }
 
                     HStack(spacing: 12) {
-                        if let dob = secondaryField, !dob.isEmpty {
+                        if let dob = shownSecondary {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("DOB")
                                     .font(.system(size: 7, weight: .bold))
@@ -422,7 +423,7 @@ struct CardVisualView: View {
                             Text("PASSPORT NO.")
                                 .font(.system(size: 7, weight: .bold))
                                 .foregroundStyle(Color(hex: "#FDE047")!.opacity(0.6))
-                            Text(cardNumber?.isEmpty == false ? cardNumber! : "A00000000")
+                            Text(shownNumber(placeholder: "A00000000"))
                                 .font(.system(size: 11, weight: .bold, design: .monospaced))
                                 .foregroundStyle(.white)
                         }
@@ -438,7 +439,7 @@ struct CardVisualView: View {
                             }
                         }
 
-                        if let nat = secondaryField, !nat.isEmpty {
+                        if let nat = shownSecondary {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("NATIONALITY")
                                     .font(.system(size: 7, weight: .bold))
@@ -481,7 +482,7 @@ struct CardVisualView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "star.fill")
                             .font(.system(size: 8))
-                        Text(secondaryField?.isEmpty == false ? secondaryField!.uppercased() : "MEMBER TIER")
+                        Text(shownSecondary?.uppercased() ?? "MEMBER TIER")
                             .font(.system(size: 8, weight: .heavy))
                     }
                     .foregroundStyle(Color(hex: "#F59E0B")!)
@@ -500,7 +501,7 @@ struct CardVisualView: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.white)
 
-            Text(cardNumber?.isEmpty == false ? cardNumber! : "98201 02819")
+            Text(shownNumber(placeholder: "98201 02819"))
                 .font(.system(size: 12, weight: .medium, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.75))
 
@@ -540,7 +541,7 @@ struct CardVisualView: View {
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
-                    Text(secondaryField?.isEmpty == false ? secondaryField! : "ALL ACCESS")
+                    Text(shownSecondary ?? "ALL ACCESS")
                         .font(.system(size: 8, weight: .heavy))
                         .foregroundStyle(Color(hex: "#C084FC")!)
                 }
@@ -558,7 +559,7 @@ struct CardVisualView: View {
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.white)
 
-            Text(cardNumber?.isEmpty == false ? cardNumber! : "ID: MEM-00000")
+            Text(shownNumber(placeholder: "ID: MEM-00000"))
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.7))
 
@@ -610,7 +611,7 @@ struct CardVisualView: View {
 
             Spacer()
 
-            Text(cardNumber?.isEmpty == false ? cardNumber! : "XXXX-XXXX-XXXX")
+            Text(shownNumber(placeholder: "XXXX-XXXX-XXXX"))
                 .font(.system(size: 14, weight: .bold, design: .monospaced))
                 .foregroundStyle(.white)
                 .tracking(1.5)
@@ -626,7 +627,7 @@ struct CardVisualView: View {
 
                 Spacer()
 
-                if let pin = secondaryField, !pin.isEmpty {
+                if let pin = shownSecondary {
                     Text("PIN: \(pin)")
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.8))
@@ -663,7 +664,7 @@ struct CardVisualView: View {
             HStack {
                 EMVChipView(size: 30, isGold: false)
                 Spacer()
-                if let sec = secondaryField, !sec.isEmpty {
+                if let sec = shownSecondary {
                     Text(sec)
                         .font(.system(size: 11, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white)
@@ -677,7 +678,7 @@ struct CardVisualView: View {
 
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(cardNumber?.isEmpty == false ? cardNumber! : "0000 0000 0000")
+                    Text(shownNumber(placeholder: "0000 0000 0000"))
                         .font(.system(size: 12, weight: .bold, design: .monospaced))
                         .foregroundStyle(.white)
 
@@ -700,6 +701,19 @@ struct CardVisualView: View {
     }
 
     // MARK: - Helper Formatting
+
+    /// The number as it should appear on the card.
+    func shownNumber(placeholder: String) -> String {
+        guard let cardNumber, !cardNumber.isEmpty else { return placeholder }
+        guard isSensitive else { return cardNumber }
+        return cardNumber.count > 4 ? "•••• \(cardNumber.suffix(4))" : "••••"
+    }
+
+    /// The type-specific field as it should appear on the card, or `nil` if empty.
+    var shownSecondary: String? {
+        guard let secondaryField, !secondaryField.isEmpty else { return nil }
+        return isSensitive && type.isSecondaryFieldSensitive ? "••••" : secondaryField
+    }
 
     private var formattedCardNumber: String {
         guard let number = cardNumber, !number.isEmpty else {

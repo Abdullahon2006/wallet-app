@@ -6,11 +6,13 @@ struct LockScreenView: View {
     @State private var lockManager = LockManager.shared
     @State private var passcodeInput: String = ""
     @State private var showError: Bool = false
+    @State private var lockedUntil: Date?
     @State private var isAuthenticating: Bool = false
     @State private var animateUnlock: Bool = false
 
     private let biometricManager = BiometricAuthManager.shared
     private let keychainManager = KeychainManager.shared
+    private let throttle = PasscodeThrottle()
 
     var body: some View {
         ZStack {
@@ -135,7 +137,11 @@ struct LockScreenView: View {
             .modifier(ShakeEffect(shakes: showError ? 3 : 0))
             .animation(.easeInOut(duration: 0.4), value: showError)
 
-            if showError {
+            if let lockedUntil {
+                Text("Too many attempts. Try again in \(Text(lockedUntil, style: .relative)).")
+                    .font(.caption)
+                    .foregroundStyle(.red.opacity(0.9))
+            } else if showError {
                 Text("Incorrect passcode")
                     .font(.caption)
                     .foregroundStyle(.red.opacity(0.9))
@@ -162,6 +168,12 @@ struct LockScreenView: View {
             .padding(.top, 8)
         }
         .transition(.opacity.combined(with: .move(edge: .bottom)))
+        .onAppear { lockedUntil = throttle.lockedUntil }
+        .task(id: lockedUntil) {
+            guard let lockedUntil else { return }
+            try? await Task.sleep(for: .seconds(lockedUntil.timeIntervalSinceNow))
+            if !Task.isCancelled { self.lockedUntil = throttle.lockedUntil }
+        }
     }
 
     private func numberButton(_ digit: String, systemImage: String? = nil, label: String? = nil, action: (() -> Void)? = nil) -> some View {
@@ -194,7 +206,7 @@ struct LockScreenView: View {
     // MARK: - Actions
 
     private func appendDigit(_ digit: String) {
-        guard passcodeInput.count < 6 else { return }
+        guard throttle.lockedUntil == nil, passcodeInput.count < 6 else { return }
         passcodeInput += digit
         showError = false
 
@@ -205,6 +217,7 @@ struct LockScreenView: View {
 
     private func verifyPasscode() {
         if keychainManager.verifyPasscode(passcodeInput) {
+            throttle.recordSuccess()
             withAnimation(.spring(response: 0.5)) {
                 animateUnlock = true
             }
@@ -212,6 +225,8 @@ struct LockScreenView: View {
                 lockManager.unlock()
             }
         } else {
+            throttle.recordFailure()
+            lockedUntil = throttle.lockedUntil
             withAnimation {
                 showError = true
             }
