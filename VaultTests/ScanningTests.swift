@@ -64,6 +64,12 @@ final class ScannedFieldsTests: XCTestCase {
         XCTAssertEqual(fields("0", "4532", "0151", "1283", "0366").number, "4532015112830366")
     }
 
+    func testSplitFifteenDigitNumberIgnoresTheRowAbove() {
+        for above in ["0", "24", "MEMBER SINCE 24", "MEMBER SINCE 2024"] {
+            XCTAssertEqual(fields(above, "3782", "822463", "10005").number, "378282246310005", above)
+        }
+    }
+
     func testMemberNameIsReadButNotTheShopName() {
         let result = fields("COFFEE SHOP", "REWARDS", "ALEX MORGAN", "9820 1028")
         XCTAssertEqual(result.type, .loyalty)

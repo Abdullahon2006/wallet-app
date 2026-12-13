@@ -170,12 +170,7 @@ struct CardDetailView: View {
                     copy(copies ?? value, label: label, isPrivate: isPrivate)
                 } label: {
                     HStack(spacing: 12) {
-                        rowText(label, value)
-                            .blur(radius: isHidden ? 8 : 0)
-                            .overlay(alignment: .topLeading) {
-                                // Only the value is hidden, so its name is drawn again on top
-                                if isHidden { rowText(label, " ") }
-                            }
+                        rowText(label, value, isHidden: isHidden)
                         Spacer(minLength: 0)
                         Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
                             .contentTransition(.symbolEffect(.replace))
@@ -221,7 +216,7 @@ struct CardDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func rowText(_ label: String, _ value: String) -> some View {
+    private func rowText(_ label: String, _ value: String, isHidden: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
                 .font(.caption)
@@ -230,6 +225,7 @@ struct CardDetailView: View {
                 .font(.body)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.leading)
+                .blur(radius: isHidden ? 8 : 0)
         }
     }
 

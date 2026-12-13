@@ -183,10 +183,12 @@ enum OCRService {
 
         // Otherwise it may be split over rows that hold nothing but digits
         var candidates: [(number: String, lastRow: Int)] = []
-        for start in found.indices {
+        // The shortest piece of a split number has three digits, which rules out a year or a stray digit above it
+        for start in found.indices where found[start].first.map({ $0.count >= 3 }) == true {
             var joined = ""
             for row in start..<min(start + 5, found.count) {
-                guard found[row].count == 1 else { break }
+                let length = rows[row].filter { !$0.isWhitespace && $0 != "-" }.count
+                guard found[row].count == 1, found[row][0].count == length else { break }
                 joined += found[row][0]
                 if (13...19).contains(joined.count), passesLuhn(joined) { candidates.append((joined, row)) }
             }

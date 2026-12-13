@@ -109,7 +109,11 @@ struct ReorderGesture: UIViewRepresentable {
 
         func detach() {
             // The view can go away during a drag, which would otherwise never end
-            if autoscroll != nil { gesture.onEnded() }
+            // Later, because this is called while SwiftUI is updating.
+            if autoscroll != nil {
+                let end = gesture.onEnded
+                Task { end() }
+            }
             stopAutoscroll()
             recognizer.view?.removeGestureRecognizer(recognizer)
         }

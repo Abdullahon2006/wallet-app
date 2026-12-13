@@ -10,6 +10,7 @@ struct BarcodeDisplayView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var barcodeImage: UIImage?
+    @State private var hasDrawn = false
     @State private var lockManager = LockManager.shared
     @State private var previousBrightness: CGFloat?
 
@@ -34,7 +35,7 @@ struct BarcodeDisplayView: View {
                         .background(.white, in: RoundedRectangle(cornerRadius: 16))
                         .frame(maxWidth: 360, maxHeight: 360)
                         .padding(.horizontal, 12)
-                } else {
+                } else if hasDrawn {
                     ContentUnavailableView(
                         "Could not generate barcode",
                         systemImage: "exclamationmark.triangle",
@@ -75,6 +76,7 @@ struct BarcodeDisplayView: View {
         }
         .onAppear {
             barcodeImage = BarcodeGenerator.generate(from: data, format: format)
+            hasDrawn = true
             brighten()
         }
         .onDisappear { restoreBrightness() }
