@@ -3,6 +3,7 @@ import SwiftUI
 /// The lock screen shown when the app is locked.
 /// Supports biometric unlock + passcode fallback.
 struct LockScreenView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var lockManager = LockManager.shared
     @State private var passcodeInput: String = ""
     @State private var showError: Bool = false
@@ -28,10 +29,22 @@ struct LockScreenView: View {
             )
             .ignoresSafeArea()
 
-            VStack(spacing: 32) {
-                Spacer()
+            ViewThatFits(in: .vertical) {
+                content
+                ScrollView { content }
+            }
+        }
+        .onAppear {
+            attemptBiometric()
+        }
+    }
 
-                // Vault icon
+    private var content: some View {
+        VStack(spacing: 32) {
+            Spacer()
+
+            // Vault icon, left out at the largest text sizes to make room for the number pad
+            if !dynamicTypeSize.isAccessibilitySize {
                 ZStack {
                     Circle()
                         .fill(.ultraThinMaterial)
@@ -50,31 +63,29 @@ struct LockScreenView: View {
                 }
                 .scaleEffect(isAuthenticating ? 0.95 : 1.0)
                 .animation(.easeInOut(duration: 0.2), value: isAuthenticating)
-
-                VStack(spacing: 8) {
-                    Text("Vault")
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                        .foregroundStyle(.white)
-
-                    Text("Your cards, secured locally")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-
-                if lockManager.isShowingPasscodeEntry {
-                    passcodeEntryView
-                } else {
-                    biometricPromptView
-                }
-
-                Spacer()
-                Spacer()
             }
-            .padding(.horizontal, 32)
+
+            VStack(spacing: 8) {
+                Text("Vault")
+                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    .foregroundStyle(.white)
+
+                Text("Your cards, secured locally")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .multilineTextAlignment(.center)
+            }
+
+            if lockManager.isShowingPasscodeEntry {
+                passcodeEntryView
+            } else {
+                biometricPromptView
+            }
+
+            Spacer()
+            Spacer()
         }
-        .onAppear {
-            attemptBiometric()
-        }
+        .padding(.horizontal, 32)
     }
 
     // MARK: - Biometric prompt
@@ -140,6 +151,7 @@ struct LockScreenView: View {
             if let lockedUntil {
                 Text("Too many attempts. Try again in \(Text(lockedUntil, style: .relative)).")
                     .font(.caption)
+                    .multilineTextAlignment(.center)
                     .foregroundStyle(.red.opacity(0.9))
             } else if showError {
                 Text("Incorrect passcode")
@@ -192,10 +204,12 @@ struct LockScreenView: View {
                 if let systemImage = systemImage {
                     Image(systemName: systemImage)
                         .font(.title2)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                         .foregroundStyle(.white)
                 } else {
                     Text(digit)
-                        .font(.system(size: 28, weight: .medium, design: .rounded))
+                        .scaledFont(size: 28, weight: .medium, design: .rounded)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                         .foregroundStyle(.white)
                 }
             }

@@ -11,6 +11,7 @@
 		0F78D4E61731BAB8B31EF56A /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF1182C3B3E212BD88D17AB /* KeychainManager.swift */; };
 		11A29C07E3E6E41BE67B4DFF /* OCRReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CE241723897390BCB2FCACA /* OCRReviewView.swift */; };
 		161C2AE1A605FE9ADAD197DA /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D6A4B46C7C2C81F29BD6940 /* Category.swift */; };
+		1F8803640D14F726759793CA /* TextSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0153FD2BF51421C172330DF /* TextSizeTests.swift */; };
 		21A144554FFB2D2E4970DCDA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 92BE1727A57D74680692813D /* Assets.xcassets */; };
 		23B41EC5AD49E8F1DF952203 /* PrivacyShield.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37B1B41FB547E91E7D3E69B1 /* PrivacyShield.swift */; };
 		2DAA7119A6DCA5A3090FA1C2 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72517D1DEA6047C0C9190FC /* SettingsView.swift */; };
@@ -47,6 +48,7 @@
 		E57A403F2542A9E9DA0BE582 /* BackupFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E802F74706AE2483020CDDB0 /* BackupFileTests.swift */; };
 		ED74559B26EBC6B0B42E7AED /* Card3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F52EC24BA6E94C708B577A30 /* Card3DView.swift */; };
 		EF4C05FEB17820E6BA2395B7 /* ExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171D25434864FADF5587D573 /* ExportView.swift */; };
+		F3465A0B72158B93019CF5F9 /* View+ScaledFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B0416788D7CC97CF0ADA8A /* View+ScaledFont.swift */; };
 		F612292D320D6B070ABD8A26 /* CardItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F216F7FC278F72012A4C8492 /* CardItem.swift */; };
 		F6E3CD9ED515E395386668CA /* CardType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C10AD9D8F662AB0A9650BA0 /* CardType.swift */; };
 		FA16790EF8CFC2438468BB36 /* PasscodeThrottle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DBA88CD34DABD5E8B952090 /* PasscodeThrottle.swift */; };
@@ -93,6 +95,7 @@
 		7AA0F645DCBED0D516F92667 /* Vault.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Vault.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7CF20FA30683C701C1E253B6 /* BarcodeGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeGenerator.swift; sourceTree = "<group>"; };
 		7DBA88CD34DABD5E8B952090 /* PasscodeThrottle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasscodeThrottle.swift; sourceTree = "<group>"; };
+		85B0416788D7CC97CF0ADA8A /* View+ScaledFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+ScaledFont.swift"; sourceTree = "<group>"; };
 		85E5792E76C7DB4B3C7EF71D /* LockManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockManager.swift; sourceTree = "<group>"; };
 		88D775ABBBDB5B370783BCE6 /* CategoryEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryEditorView.swift; sourceTree = "<group>"; };
 		8BEE1FD3A8A2426B3D3115C2 /* EMVChipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EMVChipView.swift; sourceTree = "<group>"; };
@@ -110,6 +113,7 @@
 		C0FBDDB15447327FC7CEB719 /* LockManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockManagerTests.swift; sourceTree = "<group>"; };
 		C72517D1DEA6047C0C9190FC /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		C9BA1C9CB1CBBAAD04055C7C /* BackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupService.swift; sourceTree = "<group>"; };
+		E0153FD2BF51421C172330DF /* TextSizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextSizeTests.swift; sourceTree = "<group>"; };
 		E3D6E4939109AC823123ABBD /* VaultApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultApp.swift; sourceTree = "<group>"; };
 		E802F74706AE2483020CDDB0 /* BackupFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupFileTests.swift; sourceTree = "<group>"; };
 		F0C0EE52D38CADE7F3B2A133 /* BackupFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupFile.swift; sourceTree = "<group>"; };
@@ -132,6 +136,7 @@
 			isa = PBXGroup;
 			children = (
 				964EE9A6042AFBB90AFAA230 /* Color+Hex.swift */,
+				85B0416788D7CC97CF0ADA8A /* View+ScaledFont.swift */,
 			);
 			path = Extensions;
 			sourceTree = "<group>";
@@ -203,6 +208,7 @@
 				32C9781C4F8729119AE59D4A /* KeychainManagerTests.swift */,
 				C0FBDDB15447327FC7CEB719 /* LockManagerTests.swift */,
 				1B8C08C0FFF035EA441813D0 /* SecurityTests.swift */,
+				E0153FD2BF51421C172330DF /* TextSizeTests.swift */,
 			);
 			path = VaultTests;
 			sourceTree = "<group>";
@@ -400,6 +406,7 @@
 				9B37C25E020C769E169F2E4A /* KeychainManagerTests.swift in Sources */,
 				687D887E22ED578649B7F704 /* LockManagerTests.swift in Sources */,
 				A632FE8EABF4465852CCD1A2 /* SecurityTests.swift in Sources */,
+				1F8803640D14F726759793CA /* TextSizeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -445,6 +452,7 @@
 				2DAA7119A6DCA5A3090FA1C2 /* SettingsView.swift in Sources */,
 				629A07C50538448F4951635B /* StoreProtection.swift in Sources */,
 				917DC52AEF1B06556A34B127 /* VaultApp.swift in Sources */,
+				F3465A0B72158B93019CF5F9 /* View+ScaledFont.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

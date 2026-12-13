@@ -3,6 +3,8 @@ import SwiftUI
 /// A photorealistic, high-fidelity card visualization supporting distinct layouts and materials
 /// for every card type (Credit/Debit, ID, Loyalty, Passport, Membership, Transit, Gift Card).
 struct CardVisualView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var type: CardType
     var displayName: String
     var cardNumber: String?
@@ -48,6 +50,9 @@ struct CardVisualView: View {
                 }
             }
             .padding(18)
+            .modifier(ShrinkEnlargedText())
+            // The face has a fixed shape, so its text grows only as far as fits.
+            .dynamicTypeSize(.large ... .accessibility1)
 
             // Chamfered border stroke
             RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -180,13 +185,13 @@ struct CardVisualView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(displayName.isEmpty ? "VAULT CARD" : displayName.uppercased())
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .scaledFont(size: 15, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .tracking(1.0)
                         .lineLimit(1)
 
                     Text("DEBIT / CREDIT")
-                        .font(.system(size: 8, weight: .semibold))
+                        .scaledFont(size: 8, weight: .semibold)
                         .foregroundStyle(.white.opacity(0.55))
                         .tracking(1.2)
                 }
@@ -201,7 +206,7 @@ struct CardVisualView: View {
                     }
 
                     Image(systemName: "wave.3.right")
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledFont(size: 14, weight: .semibold)
                         .foregroundStyle(.white.opacity(0.75))
                 }
             }
@@ -214,7 +219,7 @@ struct CardVisualView: View {
 
             // Card Number (embossed feel)
             Text(formattedCardNumber)
-                .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                .scaledFont(size: 16, weight: .semibold, design: .monospaced)
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.5), radius: 1, x: 0, y: 1)
                 .tracking(2.0)
@@ -225,13 +230,15 @@ struct CardVisualView: View {
             // Footer: Cardholder, Valid Thru, Network
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("CARDHOLDER")
-                        .font(.system(size: 7, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .tracking(1.0)
+                    if showsObviousCaptions {
+                        Text("CARDHOLDER")
+                            .scaledFont(size: 7, weight: .bold)
+                            .foregroundStyle(.white.opacity(0.5))
+                            .tracking(1.0)
+                    }
 
                     Text(cardholderName?.isEmpty == false ? cardholderName!.uppercased() : "NAME ON CARD")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .scaledFont(size: 11, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .tracking(0.8)
                         .lineLimit(1)
@@ -241,13 +248,15 @@ struct CardVisualView: View {
 
                 if let exp = expiryDate, !exp.isEmpty {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("VALID THRU")
-                            .font(.system(size: 7, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.5))
-                            .tracking(0.8)
+                        if showsObviousCaptions {
+                            Text("VALID THRU")
+                                .scaledFont(size: 7, weight: .bold)
+                                .foregroundStyle(.white.opacity(0.5))
+                                .tracking(0.8)
+                        }
 
                         Text(exp)
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .scaledFont(size: 11, weight: .semibold, design: .monospaced)
                             .foregroundStyle(.white)
                     }
                     .padding(.trailing, 10)
@@ -268,7 +277,7 @@ struct CardVisualView: View {
                     Image(systemName: "person.text.rectangle.fill")
                         .font(.caption)
                     Text(displayName.isEmpty ? "DRIVER LICENSE" : displayName.uppercased())
-                        .font(.system(size: 12, weight: .black, design: .rounded))
+                        .scaledFont(size: 12, weight: .black, design: .rounded)
                         .tracking(1.0)
                 }
                 .foregroundStyle(.white)
@@ -276,7 +285,7 @@ struct CardVisualView: View {
                 Spacer()
 
                 Text("USA")
-                    .font(.system(size: 10, weight: .heavy))
+                    .scaledFont(size: 10, weight: .heavy)
                     .foregroundStyle(.white.opacity(0.8))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -301,10 +310,10 @@ struct CardVisualView: View {
 
                     VStack(spacing: 4) {
                         Image(systemName: "person.crop.rectangle.fill")
-                            .font(.system(size: 26))
+                            .scaledFont(size: 26)
                             .foregroundStyle(.white.opacity(0.65))
                         Text("PHOTO")
-                            .font(.system(size: 7, weight: .bold))
+                            .scaledFont(size: 7, weight: .bold)
                             .foregroundStyle(.white.opacity(0.4))
                     }
                 }
@@ -312,20 +321,24 @@ struct CardVisualView: View {
                 // Field Details
                 VStack(alignment: .leading, spacing: 5) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("LIC NO.")
-                            .font(.system(size: 7, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.5))
+                        if showsObviousCaptions {
+                            Text("LIC NO.")
+                                .scaledFont(size: 7, weight: .bold)
+                                .foregroundStyle(.white.opacity(0.5))
+                        }
                         Text(shownNumber(placeholder: "DL-00000000"))
-                            .font(.system(size: 12, weight: .bold, design: .monospaced))
+                            .scaledFont(size: 12, weight: .bold, design: .monospaced)
                             .foregroundStyle(.white)
                     }
 
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("NAME")
-                            .font(.system(size: 7, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.5))
+                        if showsObviousCaptions {
+                            Text("NAME")
+                                .scaledFont(size: 7, weight: .bold)
+                                .foregroundStyle(.white.opacity(0.5))
+                        }
                         Text(cardholderName?.isEmpty == false ? cardholderName!.uppercased() : "FIRSTNAME LASTNAME")
-                            .font(.system(size: 11, weight: .bold))
+                            .scaledFont(size: 11, weight: .bold)
                             .foregroundStyle(.white)
                             .lineLimit(1)
                     }
@@ -334,10 +347,10 @@ struct CardVisualView: View {
                         if let dob = shownSecondary {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("DOB")
-                                    .font(.system(size: 7, weight: .bold))
+                                    .scaledFont(size: 7, weight: .bold)
                                     .foregroundStyle(.white.opacity(0.5))
                                 Text(dob)
-                                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                    .scaledFont(size: 9, weight: .semibold, design: .monospaced)
                                     .foregroundStyle(.white)
                             }
                         }
@@ -345,10 +358,10 @@ struct CardVisualView: View {
                         if let exp = expiryDate, !exp.isEmpty {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("EXP")
-                                    .font(.system(size: 7, weight: .bold))
+                                    .scaledFont(size: 7, weight: .bold)
                                     .foregroundStyle(.white.opacity(0.5))
                                 Text(exp)
-                                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                    .scaledFont(size: 9, weight: .semibold, design: .monospaced)
                                     .foregroundStyle(Color(hex: "#F87171")!)
                             }
                         }
@@ -374,9 +387,9 @@ struct CardVisualView: View {
 
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 9))
+                        .scaledFont(size: 9)
                     Text("VERIFIED ID")
-                        .font(.system(size: 8, weight: .bold))
+                        .scaledFont(size: 8, weight: .bold)
                 }
                 .foregroundStyle(Color(hex: "#38BDF8")!)
             }
@@ -391,12 +404,12 @@ struct CardVisualView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("PASSPORT")
-                        .font(.system(size: 14, weight: .black, design: .serif))
+                        .scaledFont(size: 14, weight: .black, design: .serif)
                         .foregroundStyle(Color(hex: "#FDE047")!)
                         .tracking(3.0)
 
                     Text(displayName.isEmpty ? "UNITED STATES OF AMERICA" : displayName.uppercased())
-                        .font(.system(size: 8, weight: .bold))
+                        .scaledFont(size: 8, weight: .bold)
                         .foregroundStyle(.white.opacity(0.8))
                         .tracking(1.0)
                 }
@@ -414,27 +427,27 @@ struct CardVisualView: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(cardholderName?.isEmpty == false ? cardholderName!.uppercased() : "DOE, JOHNATHAN")
-                        .font(.system(size: 13, weight: .bold, design: .serif))
+                        .scaledFont(size: 13, weight: .bold, design: .serif)
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
                     HStack(spacing: 14) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text("PASSPORT NO.")
-                                .font(.system(size: 7, weight: .bold))
+                                .scaledFont(size: 7, weight: .bold)
                                 .foregroundStyle(Color(hex: "#FDE047")!.opacity(0.6))
                             Text(shownNumber(placeholder: "A00000000"))
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .scaledFont(size: 11, weight: .bold, design: .monospaced)
                                 .foregroundStyle(.white)
                         }
 
                         if let exp = expiryDate, !exp.isEmpty {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("EXPIRY")
-                                    .font(.system(size: 7, weight: .bold))
+                                    .scaledFont(size: 7, weight: .bold)
                                     .foregroundStyle(Color(hex: "#FDE047")!.opacity(0.6))
                                 Text(exp)
-                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                    .scaledFont(size: 10, weight: .semibold, design: .monospaced)
                                     .foregroundStyle(.white)
                             }
                         }
@@ -442,10 +455,10 @@ struct CardVisualView: View {
                         if let nat = shownSecondary {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("NATIONALITY")
-                                    .font(.system(size: 7, weight: .bold))
+                                    .scaledFont(size: 7, weight: .bold)
                                     .foregroundStyle(Color(hex: "#FDE047")!.opacity(0.6))
                                 Text(nat.uppercased())
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .scaledFont(size: 10, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
                         }
@@ -460,7 +473,7 @@ struct CardVisualView: View {
             // Machine-readable zone (MRZ) chevrons
             HStack {
                 Text("P<USA<<\(cardholderName?.replacingOccurrences(of: " ", with: "<").uppercased() ?? "DOE<<JOHN")<<<<<<<<<<<<<<<<")
-                    .font(.system(size: 8, weight: .regular, design: .monospaced))
+                    .scaledFont(size: 8, weight: .regular, design: .monospaced)
                     .foregroundStyle(Color(hex: "#FDE047")!.opacity(0.45))
                     .lineLimit(1)
                 Spacer()
@@ -475,15 +488,15 @@ struct CardVisualView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(displayName.isEmpty ? "REWARDS CLUB" : displayName.uppercased())
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .scaledFont(size: 15, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
                     HStack(spacing: 4) {
                         Image(systemName: "star.fill")
-                            .font(.system(size: 8))
+                            .scaledFont(size: 8)
                         Text(shownSecondary?.uppercased() ?? "MEMBER TIER")
-                            .font(.system(size: 8, weight: .heavy))
+                            .scaledFont(size: 8, weight: .heavy)
                     }
                     .foregroundStyle(Color(hex: "#F59E0B")!)
                 }
@@ -498,11 +511,11 @@ struct CardVisualView: View {
             Spacer()
 
             Text(cardholderName?.isEmpty == false ? cardholderName! : "Member")
-                .font(.system(size: 14, weight: .semibold))
+                .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(.white)
 
             Text(shownNumber(placeholder: "98201 02819"))
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .scaledFont(size: 12, weight: .medium, design: .monospaced)
                 .foregroundStyle(.white.opacity(0.75))
 
             Spacer()
@@ -523,7 +536,7 @@ struct CardVisualView: View {
 
                 if let exp = expiryDate, !exp.isEmpty {
                     Text("EXP: \(exp)")
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .scaledFont(size: 9, weight: .bold, design: .monospaced)
                         .foregroundStyle(.white.opacity(0.6))
                 }
             }
@@ -537,12 +550,12 @@ struct CardVisualView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(displayName.isEmpty ? "MEMBERSHIP PASS" : displayName.uppercased())
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .scaledFont(size: 14, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
                     Text(shownSecondary ?? "ALL ACCESS")
-                        .font(.system(size: 8, weight: .heavy))
+                        .scaledFont(size: 8, weight: .heavy)
                         .foregroundStyle(Color(hex: "#C084FC")!)
                 }
 
@@ -556,11 +569,11 @@ struct CardVisualView: View {
             Spacer()
 
             Text(cardholderName?.isEmpty == false ? cardholderName! : "Member Name")
-                .font(.system(size: 14, weight: .bold))
+                .scaledFont(size: 14, weight: .bold)
                 .foregroundStyle(.white)
 
             Text(shownNumber(placeholder: "ID: MEM-00000"))
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .scaledFont(size: 11, weight: .medium, design: .monospaced)
                 .foregroundStyle(.white.opacity(0.7))
 
             Spacer()
@@ -571,7 +584,7 @@ struct CardVisualView: View {
                         .fill(Color.green)
                         .frame(width: 6, height: 6)
                     Text("ACTIVE")
-                        .font(.system(size: 8, weight: .bold))
+                        .scaledFont(size: 8, weight: .bold)
                         .foregroundStyle(.green)
                 }
 
@@ -579,7 +592,7 @@ struct CardVisualView: View {
 
                 if let exp = expiryDate, !exp.isEmpty {
                     Text("VALID: \(exp)")
-                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                        .scaledFont(size: 9, weight: .semibold, design: .monospaced)
                         .foregroundStyle(.white.opacity(0.6))
                 }
             }
@@ -593,12 +606,12 @@ struct CardVisualView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(displayName.isEmpty ? "GIFT CARD" : displayName.uppercased())
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .scaledFont(size: 15, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
                     Text("PREPAID VOUCHER")
-                        .font(.system(size: 8, weight: .bold))
+                        .scaledFont(size: 8, weight: .bold)
                         .foregroundStyle(.white.opacity(0.55))
                 }
 
@@ -612,7 +625,7 @@ struct CardVisualView: View {
             Spacer()
 
             Text(shownNumber(placeholder: "XXXX-XXXX-XXXX"))
-                .font(.system(size: 14, weight: .bold, design: .monospaced))
+                .scaledFont(size: 14, weight: .bold, design: .monospaced)
                 .foregroundStyle(.white)
                 .tracking(1.5)
 
@@ -621,7 +634,7 @@ struct CardVisualView: View {
             HStack {
                 if let holder = cardholderName, !holder.isEmpty {
                     Text(holder)
-                        .font(.system(size: 10, weight: .medium))
+                        .scaledFont(size: 10, weight: .medium)
                         .foregroundStyle(.white.opacity(0.75))
                 }
 
@@ -629,7 +642,7 @@ struct CardVisualView: View {
 
                 if let pin = shownSecondary {
                     Text("PIN: \(pin)")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .scaledFont(size: 10, weight: .bold, design: .monospaced)
                         .foregroundStyle(.white.opacity(0.8))
                 }
             }
@@ -643,12 +656,12 @@ struct CardVisualView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(displayName.isEmpty ? "TRANSIT PASS" : displayName.uppercased())
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .scaledFont(size: 14, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
                     Text("TAP TO TOUCH IN / OUT")
-                        .font(.system(size: 8, weight: .bold))
+                        .scaledFont(size: 8, weight: .bold)
                         .foregroundStyle(.white.opacity(0.55))
                 }
 
@@ -666,7 +679,7 @@ struct CardVisualView: View {
                 Spacer()
                 if let sec = shownSecondary {
                     Text(sec)
-                        .font(.system(size: 11, weight: .heavy, design: .rounded))
+                        .scaledFont(size: 11, weight: .heavy, design: .rounded)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
@@ -679,12 +692,12 @@ struct CardVisualView: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(shownNumber(placeholder: "0000 0000 0000"))
-                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .scaledFont(size: 12, weight: .bold, design: .monospaced)
                         .foregroundStyle(.white)
 
                     if let holder = cardholderName, !holder.isEmpty {
                         Text(holder)
-                            .font(.system(size: 10, weight: .medium))
+                            .scaledFont(size: 10, weight: .medium)
                             .foregroundStyle(.white.opacity(0.75))
                     }
                 }
@@ -693,7 +706,7 @@ struct CardVisualView: View {
 
                 if let exp = expiryDate, !exp.isEmpty {
                     Text(exp)
-                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .scaledFont(size: 10, weight: .semibold, design: .monospaced)
                         .foregroundStyle(.white.opacity(0.6))
                 }
             }
@@ -701,6 +714,11 @@ struct CardVisualView: View {
     }
 
     // MARK: - Helper Formatting
+
+    /// At the largest text sizes, captions whose value speaks for itself make way for that value.
+    private var showsObviousCaptions: Bool {
+        !dynamicTypeSize.isAccessibilitySize
+    }
 
     /// The number as it should appear on the card.
     func shownNumber(placeholder: String) -> String {
@@ -725,5 +743,17 @@ struct CardVisualView: View {
             return "••••  ••••  ••••  \(last4)"
         }
         return CardTypeConfig.formatNumber(number, for: type)
+    }
+}
+
+/// Keeps enlarged text on one line by shrinking it, though never below its default size.
+private struct ShrinkEnlargedText: ViewModifier {
+    // Based on 100 because scaled values are rounded to whole pixels.
+    @ScaledMetric private var percent: CGFloat = 100
+
+    func body(content: Content) -> some View {
+        content
+            .lineLimit(percent > 100 ? 1 : nil)
+            .minimumScaleFactor(100 / max(percent, 100))
     }
 }
