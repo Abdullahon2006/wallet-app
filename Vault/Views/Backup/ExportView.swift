@@ -166,6 +166,8 @@ struct ExportView: View {
         errorMessage = nil
 
         Task {
+            // Let the spinner appear before the work that blocks it
+            try? await Task.sleep(for: .milliseconds(50))
             do {
                 let data = try BackupService.shared.exportBackup(
                     modelContext: modelContext,

@@ -23,7 +23,8 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            if lockManager.isLocked {
+            // Once unlocked, the app stays loaded and LockWindow covers it
+            if !lockManager.hasBeenUnlocked {
                 LockScreenView()
                     .transition(.opacity)
             } else {
@@ -50,7 +51,8 @@ struct ContentView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.3), value: lockManager.isLocked)
+        .animation(.easeInOut(duration: 0.3), value: lockManager.hasBeenUnlocked)
+        .onChange(of: lockManager.isLocked) { LockWindow.shared.update() }
         .preferredColorScheme(.dark)
         .onOpenURL { url in
             do {
@@ -69,13 +71,11 @@ struct ContentView: View {
         }
     }
 
-    /// An opened backup waits behind the lock screen until the app is unlocked.
+    /// An opened backup waits until the app has been unlocked.
     private var isShowingOpenedBackup: Binding<Bool> {
         Binding(
-            get: { openedBackup != nil && !lockManager.isLocked },
-            set: { isPresented in
-                if !isPresented && !lockManager.isLocked { openedBackup = nil }
-            }
+            get: { openedBackup != nil && lockManager.hasBeenUnlocked },
+            set: { if !$0 { openedBackup = nil } }
         )
     }
 }

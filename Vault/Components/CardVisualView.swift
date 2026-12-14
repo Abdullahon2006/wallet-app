@@ -13,102 +13,66 @@ struct CardVisualView: View {
     var secondaryField: String?
     var colorHex: String
     var frontImageData: Data?
-    var barcodeData: String?
-    var barcodeFormat: BarcodeFormat?
     var categoryColor: Color?
     var isSensitive: Bool = false
+    /// Sample text in empty fields, for the preview shown while filling in a card.
+    var showsPlaceholders: Bool = false
 
     var baseColor: Color {
         Color(hex: colorHex) ?? type.defaultColor
     }
 
     var body: some View {
-        ZStack {
-            // Background Layer
-            cardBackground
-
-            // Specular / Glossy light reflection
-            glossOverlay
-
-            // Content layer tailored to card type
-            VStack(spacing: 0) {
-                switch type {
-                case .creditDebit:
-                    creditDebitFace
-                case .id:
-                    idCardFace
-                case .passport:
-                    passportFace
-                case .loyalty:
-                    loyaltyFace
-                case .membership:
-                    membershipFace
-                case .giftCard:
-                    giftCardFace
-                case .custom:
-                    customFace
+        Group {
+            if let frontImageData {
+                // A photo already shows the real card, so nothing is drawn over it
+                StoredPhoto(data: frontImageData) { image in
+                    if let image {
+                        CardPhotoView(image: image, hiddenBehind: isSensitive ? title : nil)
+                    } else {
+                        CardGradient(color: baseColor)
+                    }
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(title), photo")
+            } else {
+                // Backgrounds, unlike a ZStack, can't push the text around when the artwork is larger than the card
+                face
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .background { glossOverlay }
+                    .background { backgroundPattern }
+                    .background { CardGradient(color: baseColor) }
             }
-            .padding(18)
-            .modifier(ShrinkEnlargedText())
-            // The face has a fixed shape, so its text grows only as far as fits.
-            .dynamicTypeSize(.large ... .accessibility1)
-
-            // Chamfered border stroke
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [
-                            .white.opacity(0.45),
-                            .white.opacity(0.15),
-                            .clear,
-                            .white.opacity(0.2)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
         }
-        .aspectRatio(1.586, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .shadow(color: baseColor.opacity(0.35), radius: 14, x: 0, y: 8)
+        .cardShape(shadow: baseColor)
+    }
+
+    private var face: some View {
+        VStack(spacing: 0) {
+            switch type {
+            case .creditDebit:
+                creditDebitFace
+            case .id:
+                idCardFace
+            case .passport:
+                passportFace
+            case .loyalty:
+                loyaltyFace
+            case .membership:
+                membershipFace
+            case .giftCard:
+                giftCardFace
+            case .custom:
+                customFace
+            }
+        }
+        .padding(18)
+        .modifier(ShrinkEnlargedText())
+        // The face has a fixed shape, so its text grows only as far as fits.
+        .dynamicTypeSize(.large ... .accessibility1)
     }
 
     // MARK: - Backgrounds & Overlays
-
-    @ViewBuilder
-    private var cardBackground: some View {
-        if let data = frontImageData, let image = UIImage(data: data) {
-            Image(uiImage: image)
-                .resizable()
-                .aspectRatio(1.586, contentMode: .fill)
-                .blur(radius: isSensitive ? 14 : 0)
-                .overlay(
-                    LinearGradient(
-                        colors: [.black.opacity(0.2), .black.opacity(0.65)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-        } else {
-            ZStack {
-                // Multi-stop rich gradient
-                LinearGradient(
-                    colors: [
-                        baseColor,
-                        baseColor.opacity(0.82),
-                        Color(red: 0.05, green: 0.05, blue: 0.1)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                // Background artwork / texture
-                backgroundPattern
-            }
-        }
-    }
 
     @ViewBuilder
     private var backgroundPattern: some View {
@@ -184,7 +148,7 @@ struct CardVisualView: View {
             // Header: Bank / Card Name & Contactless + Category
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(displayName.isEmpty ? "VAULT CARD" : displayName.uppercased())
+                    Text(title)
                         .scaledFont(size: 15, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .tracking(1.0)
@@ -218,30 +182,34 @@ struct CardVisualView: View {
                 .padding(.bottom, 6)
 
             // Card Number (embossed feel)
-            Text(formattedCardNumber)
-                .scaledFont(size: 16, weight: .semibold, design: .monospaced)
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.5), radius: 1, x: 0, y: 1)
-                .tracking(2.0)
-                .lineLimit(1)
+            if let number = formattedCardNumber {
+                Text(number)
+                    .scaledFont(size: 16, weight: .semibold, design: .monospaced)
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.5), radius: 1, x: 0, y: 1)
+                    .tracking(2.0)
+                    .lineLimit(1)
+            }
 
             Spacer()
 
             // Footer: Cardholder, Valid Thru, Network
             HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 2) {
-                    if showsObviousCaptions {
-                        Text("CARDHOLDER")
-                            .scaledFont(size: 7, weight: .bold)
-                            .foregroundStyle(.white.opacity(0.5))
-                            .tracking(1.0)
-                    }
+                if let holder = shownHolder(placeholder: "Name on card") {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if showsObviousCaptions {
+                            Text("CARDHOLDER")
+                                .scaledFont(size: 7, weight: .bold)
+                                .foregroundStyle(.white.opacity(0.5))
+                                .tracking(1.0)
+                        }
 
-                    Text(cardholderName?.isEmpty == false ? cardholderName!.uppercased() : "NAME ON CARD")
-                        .scaledFont(size: 11, weight: .bold, design: .rounded)
-                        .foregroundStyle(.white)
-                        .tracking(0.8)
-                        .lineLimit(1)
+                        Text(holder.uppercased())
+                            .scaledFont(size: 11, weight: .bold, design: .rounded)
+                            .foregroundStyle(.white)
+                            .tracking(0.8)
+                            .lineLimit(1)
+                    }
                 }
 
                 Spacer()
@@ -276,20 +244,13 @@ struct CardVisualView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "person.text.rectangle.fill")
                         .font(.caption)
-                    Text(displayName.isEmpty ? "DRIVER LICENSE" : displayName.uppercased())
+                    Text(title)
                         .scaledFont(size: 12, weight: .black, design: .rounded)
                         .tracking(1.0)
                 }
                 .foregroundStyle(.white)
 
                 Spacer()
-
-                Text("USA")
-                    .scaledFont(size: 10, weight: .heavy)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
             }
             .padding(.bottom, 2)
 
@@ -309,38 +270,39 @@ struct CardVisualView: View {
                         )
 
                     VStack(spacing: 4) {
-                        Image(systemName: "person.crop.rectangle.fill")
-                            .scaledFont(size: 26)
-                            .foregroundStyle(.white.opacity(0.65))
-                        Text("PHOTO")
-                            .scaledFont(size: 7, weight: .bold)
-                            .foregroundStyle(.white.opacity(0.4))
+                        Image(systemName: "person.fill")
+                            .scaledFont(size: 30)
+                            .foregroundStyle(.white.opacity(0.5))
                     }
                 }
 
                 // Field Details
                 VStack(alignment: .leading, spacing: 5) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        if showsObviousCaptions {
-                            Text("LIC NO.")
-                                .scaledFont(size: 7, weight: .bold)
-                                .foregroundStyle(.white.opacity(0.5))
+                    if let number = shownNumber(placeholder: "AB1234567") {
+                        VStack(alignment: .leading, spacing: 1) {
+                            if showsObviousCaptions {
+                                Text("ID NO.")
+                                    .scaledFont(size: 7, weight: .bold)
+                                    .foregroundStyle(.white.opacity(0.5))
+                            }
+                            Text(number)
+                                .scaledFont(size: 12, weight: .bold, design: .monospaced)
+                                .foregroundStyle(.white)
                         }
-                        Text(shownNumber(placeholder: "DL-00000000"))
-                            .scaledFont(size: 12, weight: .bold, design: .monospaced)
-                            .foregroundStyle(.white)
                     }
 
-                    VStack(alignment: .leading, spacing: 1) {
-                        if showsObviousCaptions {
-                            Text("NAME")
-                                .scaledFont(size: 7, weight: .bold)
-                                .foregroundStyle(.white.opacity(0.5))
+                    if let holder = shownHolder(placeholder: "Full name") {
+                        VStack(alignment: .leading, spacing: 1) {
+                            if showsObviousCaptions {
+                                Text("NAME")
+                                    .scaledFont(size: 7, weight: .bold)
+                                    .foregroundStyle(.white.opacity(0.5))
+                            }
+                            Text(holder.uppercased())
+                                .scaledFont(size: 11, weight: .bold)
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
                         }
-                        Text(cardholderName?.isEmpty == false ? cardholderName!.uppercased() : "FIRSTNAME LASTNAME")
-                            .scaledFont(size: 11, weight: .bold)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
                     }
 
                     HStack(spacing: 12) {
@@ -372,27 +334,6 @@ struct CardVisualView: View {
             }
 
             Spacer()
-
-            // Micro security barcode footer
-            HStack {
-                HStack(spacing: 2) {
-                    ForEach(0..<20, id: \.self) { i in
-                        Rectangle()
-                            .fill(Color.white.opacity(i % 2 == 0 ? 0.35 : 0.15))
-                            .frame(width: (i % 3 == 0 ? 3 : 1.5), height: 10)
-                    }
-                }
-
-                Spacer()
-
-                HStack(spacing: 4) {
-                    Image(systemName: "checkmark.seal.fill")
-                        .scaledFont(size: 9)
-                    Text("VERIFIED ID")
-                        .scaledFont(size: 8, weight: .bold)
-                }
-                .foregroundStyle(Color(hex: "#38BDF8")!)
-            }
         }
     }
 
@@ -408,15 +349,17 @@ struct CardVisualView: View {
                         .foregroundStyle(Color(hex: "#FDE047")!)
                         .tracking(3.0)
 
-                    Text(displayName.isEmpty ? "UNITED STATES OF AMERICA" : displayName.uppercased())
-                        .scaledFont(size: 8, weight: .bold)
-                        .foregroundStyle(.white.opacity(0.8))
-                        .tracking(1.0)
+                    if title != "PASSPORT" {
+                        Text(title)
+                            .scaledFont(size: 8, weight: .bold)
+                            .foregroundStyle(.white.opacity(0.8))
+                            .tracking(1.0)
+                    }
                 }
 
                 Spacer()
 
-                Image(systemName: "globe.americas.fill")
+                Image(systemName: "globe")
                     .font(.title2)
                     .foregroundStyle(Color(hex: "#FDE047")!.opacity(0.85))
             }
@@ -426,19 +369,23 @@ struct CardVisualView: View {
             // Main info section
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(cardholderName?.isEmpty == false ? cardholderName!.uppercased() : "DOE, JOHNATHAN")
-                        .scaledFont(size: 13, weight: .bold, design: .serif)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
+                    if let holder = shownHolder(placeholder: "Full name") {
+                        Text(holder.uppercased())
+                            .scaledFont(size: 13, weight: .bold, design: .serif)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                    }
 
                     HStack(spacing: 14) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("PASSPORT NO.")
-                                .scaledFont(size: 7, weight: .bold)
-                                .foregroundStyle(Color(hex: "#FDE047")!.opacity(0.6))
-                            Text(shownNumber(placeholder: "A00000000"))
-                                .scaledFont(size: 11, weight: .bold, design: .monospaced)
-                                .foregroundStyle(.white)
+                        if let number = shownNumber(placeholder: "AB1234567") {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("PASSPORT NO.")
+                                    .scaledFont(size: 7, weight: .bold)
+                                    .foregroundStyle(Color(hex: "#FDE047")!.opacity(0.6))
+                                Text(number)
+                                    .scaledFont(size: 11, weight: .bold, design: .monospaced)
+                                    .foregroundStyle(.white)
+                            }
                         }
 
                         if let exp = expiryDate, !exp.isEmpty {
@@ -467,17 +414,6 @@ struct CardVisualView: View {
 
                 Spacer()
             }
-
-            Spacer()
-
-            // Machine-readable zone (MRZ) chevrons
-            HStack {
-                Text("P<USA<<\(cardholderName?.replacingOccurrences(of: " ", with: "<").uppercased() ?? "DOE<<JOHN")<<<<<<<<<<<<<<<<")
-                    .scaledFont(size: 8, weight: .regular, design: .monospaced)
-                    .foregroundStyle(Color(hex: "#FDE047")!.opacity(0.45))
-                    .lineLimit(1)
-                Spacer()
-            }
         }
     }
 
@@ -487,50 +423,43 @@ struct CardVisualView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(displayName.isEmpty ? "REWARDS CLUB" : displayName.uppercased())
+                    Text(title)
                         .scaledFont(size: 15, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
-                    HStack(spacing: 4) {
-                        Image(systemName: "star.fill")
-                            .scaledFont(size: 8)
-                        Text(shownSecondary?.uppercased() ?? "MEMBER TIER")
-                            .scaledFont(size: 8, weight: .heavy)
+                    if let tier = shownSecondary {
+                        HStack(spacing: 4) {
+                            Image(systemName: "star.fill")
+                                .scaledFont(size: 8)
+                            Text(tier.uppercased())
+                                .scaledFont(size: 8, weight: .heavy)
+                        }
+                        .foregroundStyle(.white.opacity(0.85))
                     }
-                    .foregroundStyle(Color(hex: "#F59E0B")!)
                 }
 
                 Spacer()
 
-                Image(systemName: "giftcard.fill")
+                Image(systemName: type.iconName)
                     .font(.title3)
                     .foregroundStyle(.white.opacity(0.7))
             }
 
             Spacer()
 
-            Text(cardholderName?.isEmpty == false ? cardholderName! : "Member")
-                .scaledFont(size: 14, weight: .semibold)
-                .foregroundStyle(.white)
+            if let holder = shownHolder(placeholder: "Member name") {
+                Text(holder)
+                    .scaledFont(size: 14, weight: .semibold)
+                    .foregroundStyle(.white)
+            }
 
-            Text(shownNumber(placeholder: "98201 02819"))
-                .scaledFont(size: 12, weight: .medium, design: .monospaced)
-                .foregroundStyle(.white.opacity(0.75))
-
-            Spacer()
-
-            // Barcode preview
-            HStack {
-                HStack(spacing: 2) {
-                    ForEach(0..<28, id: \.self) { i in
-                        Rectangle()
-                            .fill(Color.white.opacity(i % 3 == 0 ? 0.9 : 0.4))
-                            .frame(width: (i % 4 == 0 ? 3 : (i % 2 == 0 ? 1.5 : 2)), height: 22)
-                    }
+            HStack(alignment: .bottom) {
+                if let number = shownNumber(placeholder: "98201 02819") {
+                    Text(number)
+                        .scaledFont(size: 13, weight: .medium, design: .monospaced)
+                        .foregroundStyle(.white.opacity(0.9))
                 }
-                .padding(4)
-                .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
 
                 Spacer()
 
@@ -549,43 +478,38 @@ struct CardVisualView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(displayName.isEmpty ? "MEMBERSHIP PASS" : displayName.uppercased())
+                    Text(title)
                         .scaledFont(size: 14, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
-                    Text(shownSecondary ?? "ALL ACCESS")
-                        .scaledFont(size: 8, weight: .heavy)
-                        .foregroundStyle(Color(hex: "#C084FC")!)
+                    if let tier = shownSecondary {
+                        Text(tier.uppercased())
+                            .scaledFont(size: 8, weight: .heavy)
+                            .foregroundStyle(.white.opacity(0.85))
+                    }
                 }
 
                 Spacer()
 
-                Image(systemName: "person.crop.rectangle.badge.plus")
+                Image(systemName: "person.crop.rectangle.fill")
                     .font(.title3)
                     .foregroundStyle(.white.opacity(0.75))
             }
 
             Spacer()
 
-            Text(cardholderName?.isEmpty == false ? cardholderName! : "Member Name")
-                .scaledFont(size: 14, weight: .bold)
-                .foregroundStyle(.white)
+            if let holder = shownHolder(placeholder: "Member name") {
+                Text(holder)
+                    .scaledFont(size: 14, weight: .bold)
+                    .foregroundStyle(.white)
+            }
 
-            Text(shownNumber(placeholder: "ID: MEM-00000"))
-                .scaledFont(size: 11, weight: .medium, design: .monospaced)
-                .foregroundStyle(.white.opacity(0.7))
-
-            Spacer()
-
-            HStack {
-                HStack(spacing: 4) {
-                    Circle()
-                        .fill(Color.green)
-                        .frame(width: 6, height: 6)
-                    Text("ACTIVE")
-                        .scaledFont(size: 8, weight: .bold)
-                        .foregroundStyle(.green)
+            HStack(alignment: .bottom) {
+                if let number = shownNumber(placeholder: "MEM-00000") {
+                    Text(number)
+                        .scaledFont(size: 12, weight: .medium, design: .monospaced)
+                        .foregroundStyle(.white.opacity(0.85))
                 }
 
                 Spacer()
@@ -605,7 +529,7 @@ struct CardVisualView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(displayName.isEmpty ? "GIFT CARD" : displayName.uppercased())
+                    Text(title)
                         .scaledFont(size: 15, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .lineLimit(1)
@@ -624,10 +548,12 @@ struct CardVisualView: View {
 
             Spacer()
 
-            Text(shownNumber(placeholder: "XXXX-XXXX-XXXX"))
-                .scaledFont(size: 14, weight: .bold, design: .monospaced)
-                .foregroundStyle(.white)
-                .tracking(1.5)
+            if let number = shownNumber(placeholder: "XXXX-XXXX-XXXX") {
+                Text(number)
+                    .scaledFont(size: 14, weight: .bold, design: .monospaced)
+                    .foregroundStyle(.white)
+                    .tracking(1.5)
+            }
 
             Spacer()
 
@@ -655,19 +581,15 @@ struct CardVisualView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(displayName.isEmpty ? "TRANSIT PASS" : displayName.uppercased())
+                    Text(title)
                         .scaledFont(size: 14, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .lineLimit(1)
-
-                    Text("TAP TO TOUCH IN / OUT")
-                        .scaledFont(size: 8, weight: .bold)
-                        .foregroundStyle(.white.opacity(0.55))
                 }
 
                 Spacer()
 
-                Image(systemName: "tram.fill")
+                Image(systemName: type.iconName)
                     .font(.title3)
                     .foregroundStyle(.white.opacity(0.8))
             }
@@ -675,8 +597,6 @@ struct CardVisualView: View {
             Spacer()
 
             HStack {
-                EMVChipView(size: 30, isGold: false)
-                Spacer()
                 if let sec = shownSecondary {
                     Text(sec)
                         .scaledFont(size: 11, weight: .heavy, design: .rounded)
@@ -685,15 +605,18 @@ struct CardVisualView: View {
                         .padding(.vertical, 4)
                         .background(.white.opacity(0.15), in: Capsule())
                 }
+                Spacer()
             }
 
             Spacer()
 
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(shownNumber(placeholder: "0000 0000 0000"))
-                        .scaledFont(size: 12, weight: .bold, design: .monospaced)
-                        .foregroundStyle(.white)
+                    if let number = shownNumber(placeholder: "0000 0000 0000") {
+                        Text(number)
+                            .scaledFont(size: 12, weight: .bold, design: .monospaced)
+                            .foregroundStyle(.white)
+                    }
 
                     if let holder = cardholderName, !holder.isEmpty {
                         Text(holder)
@@ -720,9 +643,18 @@ struct CardVisualView: View {
         !dynamicTypeSize.isAccessibilitySize
     }
 
-    /// The number as it should appear on the card.
-    func shownNumber(placeholder: String) -> String {
-        guard let cardNumber, !cardNumber.isEmpty else { return placeholder }
+    private var title: String {
+        (displayName.isEmpty ? type.displayName : displayName).uppercased()
+    }
+
+    private func shownHolder(placeholder: String) -> String? {
+        guard let cardholderName, !cardholderName.isEmpty else { return showsPlaceholders ? placeholder : nil }
+        return cardholderName
+    }
+
+    /// The number as it should appear on the card, or `nil` to leave it out.
+    func shownNumber(placeholder: String) -> String? {
+        guard let cardNumber, !cardNumber.isEmpty else { return showsPlaceholders ? placeholder : nil }
         guard isSensitive else { return cardNumber }
         return cardNumber.count > 4 ? "•••• \(cardNumber.suffix(4))" : "••••"
     }
@@ -733,9 +665,9 @@ struct CardVisualView: View {
         return isSensitive && type.isSecondaryFieldSensitive ? "••••" : secondaryField
     }
 
-    private var formattedCardNumber: String {
+    private var formattedCardNumber: String? {
         guard let number = cardNumber, !number.isEmpty else {
-            return "••••  ••••  ••••  ••••"
+            return showsPlaceholders ? "••••  ••••  ••••  ••••" : nil
         }
         if isSensitive {
             let digits = number.filter { $0.isNumber }

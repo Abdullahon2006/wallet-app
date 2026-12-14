@@ -50,6 +50,8 @@ final class BackupService: @unchecked Sendable {
         let categoryId: UUID?
         let createdAt: Date
         let updatedAt: Date
+        /// Missing from backups made before cards could be rearranged.
+        let sortIndex: Int?
     }
 
     // MARK: - Export
@@ -93,7 +95,8 @@ final class BackupService: @unchecked Sendable {
                 iconName: card.iconName,
                 categoryId: card.category?.id,
                 createdAt: card.createdAt,
-                updatedAt: card.updatedAt
+                updatedAt: card.updatedAt,
+                sortIndex: card.sortIndex
             )
         }
 
@@ -180,6 +183,7 @@ final class BackupService: @unchecked Sendable {
             card.category = dto.categoryId.flatMap { categoryMap[$0] }
             card.createdAt = dto.createdAt
             card.updatedAt = dto.updatedAt
+            card.sortIndex = dto.sortIndex ?? card.sortIndex
             cardsImported += 1
         }
 

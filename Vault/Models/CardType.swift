@@ -41,7 +41,7 @@ enum CardType: String, Codable, CaseIterable, Identifiable {
         case .passport:    return "book.closed.fill"
         case .membership:  return "person.crop.rectangle.fill"
         case .giftCard:    return "gift.fill"
-        case .custom:      return "rectangle.fill"
+        case .custom:      return "ticket.fill"
         }
     }
 
@@ -61,6 +61,7 @@ enum CardType: String, Codable, CaseIterable, Identifiable {
 /// Supported barcode formats for loyalty/membership cards.
 enum BarcodeFormat: String, Codable, CaseIterable, Identifiable {
     case qr       = "qr"
+    case ean13    = "ean13"
     case code128   = "code128"
     case pdf417    = "pdf417"
     case aztec     = "aztec"
@@ -70,6 +71,7 @@ enum BarcodeFormat: String, Codable, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .qr:      return "QR Code"
+        case .ean13:   return "EAN-13 / UPC"
         case .code128: return "Code 128"
         case .pdf417:  return "PDF417"
         case .aztec:   return "Aztec"

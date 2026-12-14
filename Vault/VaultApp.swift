@@ -46,15 +46,19 @@ struct VaultApp: App {
             switch newPhase {
             case .background:
                 lockManager.appDidEnterBackground()
+                LockWindow.shared.update()
                 // Cover files created since launch
                 if let storeURL = sharedModelContainer.configurations.first?.url {
                     Self.protectStore(storeURL)
                 }
             case .active:
                 lockManager.appDidBecomeActive()
+                // Before the shield goes, so that nothing shows in between
+                LockWindow.shared.update()
                 PrivacyShield.shared.hide()
             case .inactive:
-                PrivacyShield.shared.show()
+                // The lock screen shows nothing private, and Face ID makes the app inactive while it is up
+                if !lockManager.isLocked { PrivacyShield.shared.show() }
             @unknown default:
                 break
             }

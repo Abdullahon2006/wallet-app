@@ -10,6 +10,7 @@ struct LockScreenView: View {
     @State private var lockedUntil: Date?
     @State private var isAuthenticating: Bool = false
     @State private var animateUnlock: Bool = false
+    @State private var hasPrompted: Bool = false
 
     private let biometricManager = BiometricAuthManager.shared
     private let keychainManager = KeychainManager.shared
@@ -34,9 +35,21 @@ struct LockScreenView: View {
                 ScrollView { content }
             }
         }
-        .onAppear {
-            attemptBiometric()
+        .onAppear(perform: promptOnce)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            promptOnce()
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            hasPrompted = false
+        }
+    }
+
+    /// Asks for Face ID once the app is on screen. The screen appears while still in the background,
+    /// where asking fails, and becoming active again after the user cancels shouldn't ask twice.
+    private func promptOnce() {
+        guard !hasPrompted, UIApplication.shared.applicationState == .active else { return }
+        hasPrompted = true
+        attemptBiometric()
     }
 
     private var content: some View {
@@ -236,6 +249,12 @@ struct LockScreenView: View {
                 animateUnlock = true
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                // Not if the phone was put away in the meantime
+                guard UIApplication.shared.applicationState == .active else {
+                    passcodeInput = ""
+                    animateUnlock = false
+                    return
+                }
                 lockManager.unlock()
             }
         } else {

@@ -9,21 +9,22 @@
 /* Begin PBXBuildFile section */
 		0DE05928CB0537A8A297695D /* CategoriesListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79DD373BAD7C5B557277A9C3 /* CategoriesListView.swift */; };
 		0F78D4E61731BAB8B31EF56A /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF1182C3B3E212BD88D17AB /* KeychainManager.swift */; };
-		11A29C07E3E6E41BE67B4DFF /* OCRReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CE241723897390BCB2FCACA /* OCRReviewView.swift */; };
 		161C2AE1A605FE9ADAD197DA /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D6A4B46C7C2C81F29BD6940 /* Category.swift */; };
+		1EB3678872B54FD2864D1CA0 /* DeckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 380AEB1B809C737F6894B2A8 /* DeckTests.swift */; };
 		1F8803640D14F726759793CA /* TextSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0153FD2BF51421C172330DF /* TextSizeTests.swift */; };
 		21A144554FFB2D2E4970DCDA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 92BE1727A57D74680692813D /* Assets.xcassets */; };
 		23B41EC5AD49E8F1DF952203 /* PrivacyShield.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37B1B41FB547E91E7D3E69B1 /* PrivacyShield.swift */; };
+		244D85D32FA702321C115E86 /* ScanningTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0CB5EECFE09560F9F342577 /* ScanningTests.swift */; };
 		2DAA7119A6DCA5A3090FA1C2 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72517D1DEA6047C0C9190FC /* SettingsView.swift */; };
-		32FBD667B140E0658904AC3D /* ManualEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33C244290D044DA0449B323 /* ManualEntryView.swift */; };
 		3621065D7F06380409959BED /* LockScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49265BC88C2C5A9DA50B2266 /* LockScreenView.swift */; };
 		37BB807B544AA9DB98D36724 /* BiometricAuthManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 925F27F2322F6A8CFD8D2ACA /* BiometricAuthManager.swift */; };
 		3B1B992EE7D58A3BABD3D14C /* BackupServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735A30074A2B168721D2ABFC /* BackupServiceTests.swift */; };
 		3B52AE7B538B9F55F55870EA /* PasscodeSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 208DD9E35F9BDD58C089124E /* PasscodeSetupView.swift */; };
 		3F75A685C00E532EFD8AE0A7 /* OCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17BF419BCD08AC680AC86EE9 /* OCRService.swift */; };
-		4C0950F9440DC83AF74B0A72 /* SensitiveText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 392040D38DB3C466DDDFFF2B /* SensitiveText.swift */; };
+		4952941312DDBBB7D0DEF50A /* FlipCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1EF357C74DCB9A120134FC /* FlipCardView.swift */; };
 		4D0EBA7B11C8F065B17F0DE6 /* CardColorPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F361105C266F986418B25FB /* CardColorPicker.swift */; };
 		518B48149D68DAAC3CAB6748 /* BackupFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C0EE52D38CADE7F3B2A133 /* BackupFile.swift */; };
+		543A68CB2FB1451061416F94 /* CardSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E7DC1EF081AC7F7B7BC9F2D /* CardSurface.swift */; };
 		603A3CC9368AA027DF05B084 /* ImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B6261E8190ECF83D86E291F /* ImportView.swift */; };
 		629A07C50538448F4951635B /* StoreProtection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62255EC4336C3F31D997C872 /* StoreProtection.swift */; };
 		65E9B11FB20FCB24126CE841 /* CardTypeConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A541C784C3B711838B2E03F /* CardTypeConfig.swift */; };
@@ -32,7 +33,9 @@
 		687D887E22ED578649B7F704 /* LockManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FBDDB15447327FC7CEB719 /* LockManagerTests.swift */; };
 		869E7C068C04570428C80A61 /* BarcodeGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CF20FA30683C701C1E253B6 /* BarcodeGenerator.swift */; };
 		87E1E3AAB483420B959A3336 /* EMVChipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BEE1FD3A8A2426B3D3115C2 /* EMVChipView.swift */; };
+		8B3656C1DF8C635404F0286E /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56FA67EE8BC08051AC630DAC /* Clipboard.swift */; };
 		917DC52AEF1B06556A34B127 /* VaultApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D6E4939109AC823123ABBD /* VaultApp.swift */; };
+		976039D31F686AD619CBC63B /* CardStack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BCFFBE46AA01655B961F39E /* CardStack.swift */; };
 		9B37C25E020C769E169F2E4A /* KeychainManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C9781C4F8729119AE59D4A /* KeychainManagerTests.swift */; };
 		9FD7B5C2F6720ECE11B85BDE /* BarcodeDisplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDDFFC7B472321335A247DDC /* BarcodeDisplayView.swift */; };
 		A0490FEC75EA270DBC2DA1B6 /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964EE9A6042AFBB90AFAA230 /* Color+Hex.swift */; };
@@ -42,18 +45,20 @@
 		C3F51D49E35C93A0E64136EF /* BackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9BA1C9CB1CBBAAD04055C7C /* BackupService.swift */; };
 		C9255268FB67BCBCC800FE6A /* CameraCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E7C44DC712975EF9355F1F /* CameraCaptureView.swift */; };
 		CBAA7A6997927CAFE36C55B2 /* CardDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6296EAE3C6F7D43C5B4C719F /* CardDetailView.swift */; };
+		CC4840435CD25702D02877AB /* CardDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A0CA834910AEC462A53A6D /* CardDraft.swift */; };
 		D3B4202DDB0F1EFF7945EA8D /* CardFormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33AD08DA8F6D288BE777A089 /* CardFormattingTests.swift */; };
-		D8F3AD9DBBA3347D823911DE /* Card3DViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D744CBB4E156B8A3E0F16DF /* Card3DViewTests.swift */; };
 		DD94F79E3ECC388CB3B024E3 /* CardVisualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1906D95E32B50DC698C8DB02 /* CardVisualView.swift */; };
 		E57A403F2542A9E9DA0BE582 /* BackupFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E802F74706AE2483020CDDB0 /* BackupFileTests.swift */; };
-		ED74559B26EBC6B0B42E7AED /* Card3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F52EC24BA6E94C708B577A30 /* Card3DView.swift */; };
 		EF4C05FEB17820E6BA2395B7 /* ExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171D25434864FADF5587D573 /* ExportView.swift */; };
 		F3465A0B72158B93019CF5F9 /* View+ScaledFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B0416788D7CC97CF0ADA8A /* View+ScaledFont.swift */; };
 		F612292D320D6B070ABD8A26 /* CardItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F216F7FC278F72012A4C8492 /* CardItem.swift */; };
+		F68A28FCC6264058E82FD71D /* CardFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D6FF9CF21E015943A342E75 /* CardFormView.swift */; };
 		F6E3CD9ED515E395386668CA /* CardType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C10AD9D8F662AB0A9650BA0 /* CardType.swift */; };
+		F811DC324888067BC71584CD /* AddCardFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12837B8A221AD4703815C14A /* AddCardFlowView.swift */; };
 		FA16790EF8CFC2438468BB36 /* PasscodeThrottle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DBA88CD34DABD5E8B952090 /* PasscodeThrottle.swift */; };
 		FAD8D974F0C37D41BADB3798 /* CardDeckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C580B929FDE65B3011CACB /* CardDeckView.swift */; };
 		FB627584E0E291C8DFA0D753 /* CardRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 156E0CEB730F1BE4A8EAAF28 /* CardRowView.swift */; };
+		FCD8547BC32B0F9D79774A5F /* CardPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0422A1AEF315818B8EA7D1F /* CardPhoto.swift */; };
 		FFE0B8D56594DC06F5547815 /* LockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85E5792E76C7DB4B3C7EF71D /* LockManager.swift */; };
 /* End PBXBuildFile section */
 
@@ -68,23 +73,27 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		12837B8A221AD4703815C14A /* AddCardFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddCardFlowView.swift; sourceTree = "<group>"; };
 		1519354C42A9ECD7C9C3961F /* CardNetworkBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardNetworkBadge.swift; sourceTree = "<group>"; };
 		156E0CEB730F1BE4A8EAAF28 /* CardRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardRowView.swift; sourceTree = "<group>"; };
 		171D25434864FADF5587D573 /* ExportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportView.swift; sourceTree = "<group>"; };
 		17BF419BCD08AC680AC86EE9 /* OCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRService.swift; sourceTree = "<group>"; };
 		1906D95E32B50DC698C8DB02 /* CardVisualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardVisualView.swift; sourceTree = "<group>"; };
 		1B8C08C0FFF035EA441813D0 /* SecurityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityTests.swift; sourceTree = "<group>"; };
+		1BCFFBE46AA01655B961F39E /* CardStack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardStack.swift; sourceTree = "<group>"; };
 		208DD9E35F9BDD58C089124E /* PasscodeSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasscodeSetupView.swift; sourceTree = "<group>"; };
 		23E7C44DC712975EF9355F1F /* CameraCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraCaptureView.swift; sourceTree = "<group>"; };
-		2CE241723897390BCB2FCACA /* OCRReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRReviewView.swift; sourceTree = "<group>"; };
+		2D6FF9CF21E015943A342E75 /* CardFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardFormView.swift; sourceTree = "<group>"; };
+		32A0CA834910AEC462A53A6D /* CardDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardDraft.swift; sourceTree = "<group>"; };
 		32C9781C4F8729119AE59D4A /* KeychainManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainManagerTests.swift; sourceTree = "<group>"; };
 		33AD08DA8F6D288BE777A089 /* CardFormattingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardFormattingTests.swift; sourceTree = "<group>"; };
 		37B1B41FB547E91E7D3E69B1 /* PrivacyShield.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyShield.swift; sourceTree = "<group>"; };
-		392040D38DB3C466DDDFFF2B /* SensitiveText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensitiveText.swift; sourceTree = "<group>"; };
+		380AEB1B809C737F6894B2A8 /* DeckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckTests.swift; sourceTree = "<group>"; };
 		3C10AD9D8F662AB0A9650BA0 /* CardType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardType.swift; sourceTree = "<group>"; };
 		49265BC88C2C5A9DA50B2266 /* LockScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScreenView.swift; sourceTree = "<group>"; };
 		4AF1182C3B3E212BD88D17AB /* KeychainManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainManager.swift; sourceTree = "<group>"; };
-		4D744CBB4E156B8A3E0F16DF /* Card3DViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Card3DViewTests.swift; sourceTree = "<group>"; };
+		4E1EF357C74DCB9A120134FC /* FlipCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlipCardView.swift; sourceTree = "<group>"; };
+		56FA67EE8BC08051AC630DAC /* Clipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clipboard.swift; sourceTree = "<group>"; };
 		590CB3251467FCB0AFF5D186 /* VaultTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = VaultTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A541C784C3B711838B2E03F /* CardTypeConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardTypeConfig.swift; sourceTree = "<group>"; };
 		62255EC4336C3F31D997C872 /* StoreProtection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreProtection.swift; sourceTree = "<group>"; };
@@ -106,19 +115,20 @@
 		964EE9A6042AFBB90AFAA230 /* Color+Hex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Hex.swift"; sourceTree = "<group>"; };
 		9B6261E8190ECF83D86E291F /* ImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportView.swift; sourceTree = "<group>"; };
 		9D6A4B46C7C2C81F29BD6940 /* Category.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Category.swift; sourceTree = "<group>"; };
-		A33C244290D044DA0449B323 /* ManualEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualEntryView.swift; sourceTree = "<group>"; };
+		9E7DC1EF081AC7F7B7BC9F2D /* CardSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSurface.swift; sourceTree = "<group>"; };
 		A3D71933E80D97DCBE2F8D6E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		B2B98C1AF01F269AFB54B7E6 /* CryptoManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CryptoManager.swift; sourceTree = "<group>"; };
 		BDDFFC7B472321335A247DDC /* BarcodeDisplayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeDisplayView.swift; sourceTree = "<group>"; };
+		C0CB5EECFE09560F9F342577 /* ScanningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanningTests.swift; sourceTree = "<group>"; };
 		C0FBDDB15447327FC7CEB719 /* LockManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockManagerTests.swift; sourceTree = "<group>"; };
 		C72517D1DEA6047C0C9190FC /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		C9BA1C9CB1CBBAAD04055C7C /* BackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupService.swift; sourceTree = "<group>"; };
 		E0153FD2BF51421C172330DF /* TextSizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextSizeTests.swift; sourceTree = "<group>"; };
 		E3D6E4939109AC823123ABBD /* VaultApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultApp.swift; sourceTree = "<group>"; };
 		E802F74706AE2483020CDDB0 /* BackupFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupFileTests.swift; sourceTree = "<group>"; };
+		F0422A1AEF315818B8EA7D1F /* CardPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPhoto.swift; sourceTree = "<group>"; };
 		F0C0EE52D38CADE7F3B2A133 /* BackupFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupFile.swift; sourceTree = "<group>"; };
 		F216F7FC278F72012A4C8492 /* CardItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardItem.swift; sourceTree = "<group>"; };
-		F52EC24BA6E94C708B577A30 /* Card3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Card3DView.swift; sourceTree = "<group>"; };
 		F8C580B929FDE65B3011CACB /* CardDeckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardDeckView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -203,10 +213,11 @@
 			children = (
 				E802F74706AE2483020CDDB0 /* BackupFileTests.swift */,
 				735A30074A2B168721D2ABFC /* BackupServiceTests.swift */,
-				4D744CBB4E156B8A3E0F16DF /* Card3DViewTests.swift */,
 				33AD08DA8F6D288BE777A089 /* CardFormattingTests.swift */,
+				380AEB1B809C737F6894B2A8 /* DeckTests.swift */,
 				32C9781C4F8729119AE59D4A /* KeychainManagerTests.swift */,
 				C0FBDDB15447327FC7CEB719 /* LockManagerTests.swift */,
+				C0CB5EECFE09560F9F342577 /* ScanningTests.swift */,
 				1B8C08C0FFF035EA441813D0 /* SecurityTests.swift */,
 				E0153FD2BF51421C172330DF /* TextSizeTests.swift */,
 			);
@@ -218,6 +229,8 @@
 			children = (
 				C9BA1C9CB1CBBAAD04055C7C /* BackupService.swift */,
 				7CF20FA30683C701C1E253B6 /* BarcodeGenerator.swift */,
+				F0422A1AEF315818B8EA7D1F /* CardPhoto.swift */,
+				56FA67EE8BC08051AC630DAC /* Clipboard.swift */,
 				17BF419BCD08AC680AC86EE9 /* OCRService.swift */,
 			);
 			path = Services;
@@ -235,10 +248,11 @@
 		D0DE2AA5D61E80D134FC9986 /* Cards */ = {
 			isa = PBXGroup;
 			children = (
-				F52EC24BA6E94C708B577A30 /* Card3DView.swift */,
 				F8C580B929FDE65B3011CACB /* CardDeckView.swift */,
 				6296EAE3C6F7D43C5B4C719F /* CardDetailView.swift */,
 				156E0CEB730F1BE4A8EAAF28 /* CardRowView.swift */,
+				1BCFFBE46AA01655B961F39E /* CardStack.swift */,
+				4E1EF357C74DCB9A120134FC /* FlipCardView.swift */,
 			);
 			path = Cards;
 			sourceTree = "<group>";
@@ -247,6 +261,7 @@
 			isa = PBXGroup;
 			children = (
 				F0C0EE52D38CADE7F3B2A133 /* BackupFile.swift */,
+				32A0CA834910AEC462A53A6D /* CardDraft.swift */,
 				F216F7FC278F72012A4C8492 /* CardItem.swift */,
 				3C10AD9D8F662AB0A9650BA0 /* CardType.swift */,
 				5A541C784C3B711838B2E03F /* CardTypeConfig.swift */,
@@ -276,9 +291,9 @@
 		E3E480605A7B3844767BD691 /* Capture */ = {
 			isa = PBXGroup;
 			children = (
+				12837B8A221AD4703815C14A /* AddCardFlowView.swift */,
 				23E7C44DC712975EF9355F1F /* CameraCaptureView.swift */,
-				A33C244290D044DA0449B323 /* ManualEntryView.swift */,
-				2CE241723897390BCB2FCACA /* OCRReviewView.swift */,
+				2D6FF9CF21E015943A342E75 /* CardFormView.swift */,
 			);
 			path = Capture;
 			sourceTree = "<group>";
@@ -288,9 +303,9 @@
 			children = (
 				8F361105C266F986418B25FB /* CardColorPicker.swift */,
 				1519354C42A9ECD7C9C3961F /* CardNetworkBadge.swift */,
+				9E7DC1EF081AC7F7B7BC9F2D /* CardSurface.swift */,
 				1906D95E32B50DC698C8DB02 /* CardVisualView.swift */,
 				8BEE1FD3A8A2426B3D3115C2 /* EMVChipView.swift */,
-				392040D38DB3C466DDDFFF2B /* SensitiveText.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -401,10 +416,11 @@
 			files = (
 				E57A403F2542A9E9DA0BE582 /* BackupFileTests.swift in Sources */,
 				3B1B992EE7D58A3BABD3D14C /* BackupServiceTests.swift in Sources */,
-				D8F3AD9DBBA3347D823911DE /* Card3DViewTests.swift in Sources */,
 				D3B4202DDB0F1EFF7945EA8D /* CardFormattingTests.swift in Sources */,
+				1EB3678872B54FD2864D1CA0 /* DeckTests.swift in Sources */,
 				9B37C25E020C769E169F2E4A /* KeychainManagerTests.swift in Sources */,
 				687D887E22ED578649B7F704 /* LockManagerTests.swift in Sources */,
+				244D85D32FA702321C115E86 /* ScanningTests.swift in Sources */,
 				A632FE8EABF4465852CCD1A2 /* SecurityTests.swift in Sources */,
 				1F8803640D14F726759793CA /* TextSizeTests.swift in Sources */,
 			);
@@ -414,41 +430,45 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F811DC324888067BC71584CD /* AddCardFlowView.swift in Sources */,
 				518B48149D68DAAC3CAB6748 /* BackupFile.swift in Sources */,
 				C3F51D49E35C93A0E64136EF /* BackupService.swift in Sources */,
 				9FD7B5C2F6720ECE11B85BDE /* BarcodeDisplayView.swift in Sources */,
 				869E7C068C04570428C80A61 /* BarcodeGenerator.swift in Sources */,
 				37BB807B544AA9DB98D36724 /* BiometricAuthManager.swift in Sources */,
 				C9255268FB67BCBCC800FE6A /* CameraCaptureView.swift in Sources */,
-				ED74559B26EBC6B0B42E7AED /* Card3DView.swift in Sources */,
 				4D0EBA7B11C8F065B17F0DE6 /* CardColorPicker.swift in Sources */,
 				FAD8D974F0C37D41BADB3798 /* CardDeckView.swift in Sources */,
 				CBAA7A6997927CAFE36C55B2 /* CardDetailView.swift in Sources */,
+				CC4840435CD25702D02877AB /* CardDraft.swift in Sources */,
+				F68A28FCC6264058E82FD71D /* CardFormView.swift in Sources */,
 				F612292D320D6B070ABD8A26 /* CardItem.swift in Sources */,
 				BF2A4778ED25AF332787C07D /* CardNetworkBadge.swift in Sources */,
+				FCD8547BC32B0F9D79774A5F /* CardPhoto.swift in Sources */,
 				FB627584E0E291C8DFA0D753 /* CardRowView.swift in Sources */,
+				976039D31F686AD619CBC63B /* CardStack.swift in Sources */,
+				543A68CB2FB1451061416F94 /* CardSurface.swift in Sources */,
 				F6E3CD9ED515E395386668CA /* CardType.swift in Sources */,
 				65E9B11FB20FCB24126CE841 /* CardTypeConfig.swift in Sources */,
 				DD94F79E3ECC388CB3B024E3 /* CardVisualView.swift in Sources */,
 				0DE05928CB0537A8A297695D /* CategoriesListView.swift in Sources */,
 				161C2AE1A605FE9ADAD197DA /* Category.swift in Sources */,
 				660B27992407D52E74E07B91 /* CategoryEditorView.swift in Sources */,
+				8B3656C1DF8C635404F0286E /* Clipboard.swift in Sources */,
 				A0490FEC75EA270DBC2DA1B6 /* Color+Hex.swift in Sources */,
 				BD833D54E6CD50C0FA60319E /* ContentView.swift in Sources */,
 				677C35722AAFA654419825CF /* CryptoManager.swift in Sources */,
 				87E1E3AAB483420B959A3336 /* EMVChipView.swift in Sources */,
 				EF4C05FEB17820E6BA2395B7 /* ExportView.swift in Sources */,
+				4952941312DDBBB7D0DEF50A /* FlipCardView.swift in Sources */,
 				603A3CC9368AA027DF05B084 /* ImportView.swift in Sources */,
 				0F78D4E61731BAB8B31EF56A /* KeychainManager.swift in Sources */,
 				FFE0B8D56594DC06F5547815 /* LockManager.swift in Sources */,
 				3621065D7F06380409959BED /* LockScreenView.swift in Sources */,
-				32FBD667B140E0658904AC3D /* ManualEntryView.swift in Sources */,
-				11A29C07E3E6E41BE67B4DFF /* OCRReviewView.swift in Sources */,
 				3F75A685C00E532EFD8AE0A7 /* OCRService.swift in Sources */,
 				3B52AE7B538B9F55F55870EA /* PasscodeSetupView.swift in Sources */,
 				FA16790EF8CFC2438468BB36 /* PasscodeThrottle.swift in Sources */,
 				23B41EC5AD49E8F1DF952203 /* PrivacyShield.swift in Sources */,
-				4C0950F9440DC83AF74B0A72 /* SensitiveText.swift in Sources */,
 				2DAA7119A6DCA5A3090FA1C2 /* SettingsView.swift in Sources */,
 				629A07C50538448F4951635B /* StoreProtection.swift in Sources */,
 				917DC52AEF1B06556A34B127 /* VaultApp.swift in Sources */,
@@ -482,7 +502,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.vault.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abd.vault.app;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
@@ -540,7 +560,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.vault.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abd.vault.app;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;

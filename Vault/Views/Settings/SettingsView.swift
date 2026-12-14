@@ -80,7 +80,7 @@ struct SettingsView: View {
                                 icon: "eye.slash.fill",
                                 iconColor: "#E11D48",
                                 title: "Sensitive Mode",
-                                subtitle: "Blur card numbers in list view"
+                                subtitle: "Hide numbers and photos until you ask"
                             )
                         }
                         .tint(Color(hex: "#4F46E5"))
@@ -219,6 +219,7 @@ struct SettingsView: View {
         do {
             try modelContext.delete(model: CardItem.self)
             try modelContext.delete(model: Category.self)
+            try modelContext.save()
         } catch {
             print("[Settings] Delete all failed: \(error)")
         }

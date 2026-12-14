@@ -7,13 +7,13 @@ A local-only digital card wallet for iOS. Store credit cards, loyalty cards, IDs
 ## Features
 
 - 📷 **Camera capture** with auto-crop (VisionKit) and on-device OCR (Vision framework)
-- 🃏 **3D card view** — drag to rotate and flip between front and back (SceneKit)
+- 🃏 **Flip cards** — drag or tap a card to turn it over, long-press to rearrange the deck
 - 🔐 **Biometric unlock** (Face ID / Touch ID) with 6-digit passcode fallback
 - 🔒 **Encrypted at rest** — iOS file protection ties card data to your device passcode
-- 📊 **Barcode / QR display** at full brightness for in-store scanning
+- 📊 **Barcode / QR display** at full brightness for in-store scanning, filled in when you scan a card
 - 📁 **Category folders** with custom colors and icons
 - 💾 **Encrypted backups** — export/import `.vaultbackup` files, AES-256-GCM encrypted
-- 🛡️ **Sensitive mode** — blur card numbers in list view until tapped
+- 🛡️ **Sensitive mode** — hide card numbers and photos until you choose to show them
 - ✈️ **Works in airplane mode** — always. There is no network layer.
 
 ## Requirements
@@ -85,7 +85,7 @@ xcodebuild test \
 2. Keep iOS up to date
 3. Use a strong, unique passphrase for backups
 4. Don't store backups in plaintext cloud storage without additional encryption
-5. Enable "Sensitive Mode" in Settings to blur card numbers in daily use
+5. Enable "Sensitive Mode" in Settings to hide card numbers and photos in daily use
 
 ## Architecture
 
@@ -96,7 +96,7 @@ Vault/
 ├── Services/        # OCR, barcode generation, backup
 ├── Views/           # SwiftUI views organized by feature
 │   ├── Lock/        # Lock screen, passcode setup
-│   ├── Cards/       # Deck view, card row, 3D detail
+│   ├── Cards/       # Deck view, card row, flip card, detail
 │   ├── Capture/     # Camera, OCR review, manual entry
 │   ├── Categories/  # Category list and editor
 │   ├── Barcode/     # Full-screen barcode display
